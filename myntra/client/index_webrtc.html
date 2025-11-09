@@ -1,0 +1,912 @@
+<!--
+README: WebRTC Demo Page - ARJUN YOUR WELLNESS SUPPOTER
+
+STRUCTURE:
+- Same two-panel layout as main landing page
+- Left panel: Marketing content with scenario cards
+- Right panel: Interactive demo with audio visualizer and live transcript
+- Integrated with LiveKit WebRTC for actual call functionality
+
+All JavaScript is local. Connects to backend via LiveKit.
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive demo of ARJUN YOUR WELLNESS SUPPOTER">
+  <title>ARJUN YOUR WELLNESS SUPPOTER - Interactive Demo</title>
+  <style>
+    /* ========================================
+       CSS VARIABLES - Design System
+       ======================================== */
+    :root {
+      --color-bg-primary: #ffffff;
+      --color-bg-secondary: #f8fafc;
+      --color-bg-tertiary: #f1f5f9;
+      --color-surface: #ffffff;
+      --color-primary: #14b8a6;
+      --color-primary-dark: #0d9488;
+      --color-primary-light: #5eead4;
+      --color-secondary: #10b981;
+      --color-accent: #34d399;
+      --color-teal: #06b6d4;
+      --color-teal-light: #22d3ee;
+      --color-text-primary: #0f172a;
+      --color-text-secondary: #64748b;
+      --color-text-tertiary: #94a3b8;
+      --color-text-inverse: #ffffff;
+      --color-border: #e2e8f0;
+      --spacing-xs: 0.25rem;
+      --spacing-sm: 0.5rem;
+      --spacing-md: 1rem;
+      --spacing-lg: 1.5rem;
+      --spacing-xl: 2rem;
+      --spacing-2xl: 3rem;
+      --spacing-3xl: 4rem;
+      --spacing-4xl: 6rem;
+      --font-family-base: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-size-xs: 0.75rem;
+      --font-size-sm: 0.875rem;
+      --font-size-base: 1rem;
+      --font-size-lg: 1.125rem;
+      --font-size-xl: 1.25rem;
+      --font-size-2xl: 1.5rem;
+      --font-size-3xl: 1.875rem;
+      --font-size-4xl: 2.25rem;
+      --font-size-5xl: 3rem;
+      --font-size-6xl: 3.75rem;
+      --font-weight-normal: 400;
+      --font-weight-medium: 500;
+      --font-weight-semibold: 600;
+      --font-weight-bold: 700;
+      --line-height-tight: 1.25;
+      --line-height-normal: 1.5;
+      --line-height-relaxed: 1.75;
+      --container-max-width: 1280px;
+      --container-padding: 1rem;
+      --radius-sm: 0.375rem;
+      --radius-md: 0.5rem;
+      --radius-lg: 0.75rem;
+      --radius-xl: 1rem;
+      --radius-full: 9999px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --transition-fast: 150ms ease-in-out;
+      --transition-base: 250ms ease-in-out;
+      --z-sticky: 1020;
+      --z-dropdown: 1000;
+    }
+
+    /* ========================================
+       RESET & BASE STYLES
+       ======================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+    body { font-family: var(--font-family-base); font-size: var(--font-size-base); line-height: var(--line-height-normal); color: var(--color-text-primary); background-color: var(--color-bg-primary); }
+    h1, h2, h3 { font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); margin-bottom: var(--spacing-md); }
+    h1 { font-size: var(--font-size-5xl); }
+    h2 { font-size: var(--font-size-4xl); }
+    h3 { font-size: var(--font-size-xl); }
+    a { color: var(--color-primary); text-decoration: none; transition: color var(--transition-fast); }
+    a:hover { color: var(--color-primary-dark); }
+    :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+    /* ========================================
+       NAVIGATION
+       ======================================== */
+    .sticky-nav { position: sticky; top: 0; z-index: var(--z-sticky); background-color: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-border); }
+    .sticky-nav nav { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-md) var(--container-padding); max-width: var(--container-max-width); margin: 0 auto; }
+    .sticky-nav .logo { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+    .sticky-nav ul { display: flex; list-style: none; gap: var(--spacing-xl); align-items: center; }
+    .sticky-nav a { color: var(--color-text-secondary); font-weight: var(--font-weight-medium); font-size: var(--font-size-sm); text-transform: uppercase; letter-spacing: 0.05em; transition: color var(--transition-fast); position: relative; }
+    .sticky-nav a:hover, .sticky-nav a.active { color: var(--color-primary); }
+    .sticky-nav a.active::after { content: ''; position: absolute; bottom: -0.5rem; left: 0; right: 0; height: 2px; background-color: var(--color-primary); }
+    .mobile-menu-toggle { display: none; background: none; border: none; font-size: var(--font-size-2xl); color: var(--color-text-primary); cursor: pointer; padding: var(--spacing-sm); }
+
+    /* ========================================
+       HERO TWO-PANEL LAYOUT
+       ======================================== */
+    .hero-two-panel { padding: var(--spacing-3xl) 0; background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 50%); min-height: calc(100vh - 100px); display: flex; align-items: center; }
+    .container-two-panel { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-4xl); max-width: 1400px; margin: 0 auto; padding: 0 var(--container-padding); width: 100%; }
+    .left-panel { display: flex; flex-direction: column; gap: var(--spacing-3xl); justify-content: center; }
+    .hero-content h1 { font-size: var(--font-size-5xl); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); margin-bottom: var(--spacing-lg); color: var(--color-text-primary); }
+    .brand-highlight { color: var(--color-teal); display: inline-block; position: relative; }
+    .brand-highlight::before { content: ''; position: absolute; left: -20px; top: 50%; transform: translateY(-50%); width: 12px; height: 40px; background: repeating-linear-gradient(to bottom, var(--color-teal) 0px, var(--color-teal) 3px, transparent 3px, transparent 6px); opacity: 0.6; }
+    .hero-content .subheadline { font-size: var(--font-size-lg); color: var(--color-text-secondary); margin-bottom: var(--spacing-xl); line-height: var(--line-height-relaxed); }
+    .hero-content .cta-group { display: flex; gap: var(--spacing-md); flex-wrap: wrap; }
+
+    /* ========================================
+       BUTTONS
+       ======================================== */
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: var(--spacing-sm) var(--spacing-lg); font-size: var(--font-size-base); font-weight: var(--font-weight-medium); line-height: 1; border: none; border-radius: var(--radius-md); cursor: pointer; transition: all var(--transition-base); text-decoration: none; white-space: nowrap; min-height: 44px; }
+    .btn .btn-icon { margin-right: var(--spacing-xs); font-size: 0.9em; }
+    .btn.primary { background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-teal) 100%); color: var(--color-text-inverse); padding-left: var(--spacing-lg); padding-right: var(--spacing-lg); }
+    .btn.primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn.secondary { background: var(--color-teal); color: var(--color-text-inverse); border: none; }
+    .btn.secondary:hover { background: var(--color-primary-dark); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn.danger { background: var(--color-error, #ef4444); color: var(--color-text-inverse); border: none; }
+    .btn.danger:hover { background: #dc2626; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* ========================================
+       SCENARIO CARDS
+       ======================================== */
+    .scenario-cards { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+    .scenario-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--spacing-lg); transition: all var(--transition-base); cursor: pointer; }
+    .scenario-card:hover { border-color: var(--color-teal); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .scenario-card.active { border-color: var(--color-teal); background: linear-gradient(135deg, rgba(20, 184, 166, 0.05) 0%, rgba(6, 182, 212, 0.05) 100%); }
+    .scenario-header { font-size: var(--font-size-sm); color: var(--color-teal); font-weight: var(--font-weight-medium); margin-bottom: var(--spacing-xs); }
+    .scenario-card h3 { font-size: var(--font-size-lg); margin-bottom: var(--spacing-xs); color: var(--color-text-primary); }
+    .scenario-card p { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-bottom: var(--spacing-md); }
+    .scenario-footer { font-size: var(--font-size-xs); color: var(--color-teal); margin-top: var(--spacing-sm); }
+
+    /* ========================================
+       RIGHT PANEL - DEMO
+       ======================================== */
+    .right-panel { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+    .demo-selector { display: flex; justify-content: center; }
+    .scenario-pill { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-md); background: #f8f9fa; border: 1px solid var(--color-border); border-radius: var(--radius-full); font-size: var(--font-size-sm); color: var(--color-text-secondary); cursor: pointer; transition: all var(--transition-base); }
+    .scenario-pill:hover { background: var(--color-bg-secondary); border-color: var(--color-teal); }
+    .pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-tertiary); display: inline-block; }
+    .scenario-pill.active .pill-dot { background: var(--color-teal); box-shadow: 0 0 8px var(--color-teal); }
+
+    /* ========================================
+       DEMO VISUALIZER
+       ======================================== */
+    .demo-visualizer { position: relative; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--spacing-3xl); min-height: 400px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .visualizer-controls { position: absolute; top: var(--spacing-lg); left: 50%; transform: translateX(-50%); display: flex; gap: var(--spacing-sm); z-index: 20; }
+    .visualizer-controls .btn { min-height: 36px; padding: var(--spacing-xs) var(--spacing-md); font-size: var(--font-size-sm); }
+    .audio-waves { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .audio-wave-line { position: absolute; width: 100%; height: 2px; background: var(--color-teal-light); opacity: 0.4; animation: wave-animation 2s ease-in-out infinite; }
+    .audio-wave-line:nth-child(1) { animation-delay: 0s; }
+    .audio-wave-line:nth-child(2) { animation-delay: 0.2s; height: 3px; opacity: 0.5; }
+    .audio-wave-line:nth-child(3) { animation-delay: 0.4s; height: 4px; opacity: 0.6; }
+    .audio-wave-line:nth-child(4) { animation-delay: 0.6s; height: 3px; opacity: 0.5; }
+    .audio-wave-line:nth-child(5) { animation-delay: 0.8s; }
+    @keyframes wave-animation {
+      0%, 100% { transform: scaleX(0.5) translateX(-50%); opacity: 0.2; }
+      50% { transform: scaleX(1) translateX(0); opacity: 0.6; }
+    }
+    .phone-icon-center { position: relative; z-index: 10; width: 80px; height: 80px; background: var(--color-teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 8px 24px rgba(6, 182, 212, 0.3); animation: pulse-phone 2s ease-in-out infinite; }
+    @keyframes pulse-phone {
+      0%, 100% { transform: scale(1); box-shadow: 0 8px 24px rgba(6, 182, 212, 0.3); }
+      50% { transform: scale(1.05); box-shadow: 0 12px 32px rgba(6, 182, 212, 0.4); }
+    }
+    .audio-bars { position: absolute; bottom: var(--spacing-xl); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; align-items: flex-end; height: 60px; }
+    .audio-bar { width: 4px; background: linear-gradient(to top, var(--color-teal), var(--color-teal-light)); border-radius: 2px; animation: audio-bar-animation 1.5s ease-in-out infinite; }
+    .audio-bar:nth-child(1) { height: 20px; animation-delay: 0s; }
+    .audio-bar:nth-child(2) { height: 35px; animation-delay: 0.1s; }
+    .audio-bar:nth-child(3) { height: 50px; animation-delay: 0.2s; }
+    .audio-bar:nth-child(4) { height: 40px; animation-delay: 0.3s; }
+    .audio-bar:nth-child(5) { height: 25px; animation-delay: 0.4s; }
+    .audio-bar:nth-child(6) { height: 45px; animation-delay: 0.5s; }
+    .audio-bar:nth-child(7) { height: 30px; animation-delay: 0.6s; }
+    .audio-bar:nth-child(8) { height: 35px; animation-delay: 0.7s; }
+    @keyframes audio-bar-animation {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.6; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* ========================================
+       LIVE SCRIPT
+       ======================================== */
+    .live-script { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--spacing-lg); min-height: 250px; position: relative; overflow: hidden; }
+    .live-script h3 { font-size: var(--font-size-lg); margin-bottom: var(--spacing-md); color: var(--color-text-primary); }
+    .script-waves { position: absolute; top: 60px; left: 0; right: 0; height: 120px; display: flex; align-items: center; justify-content: center; overflow: hidden; opacity: 0.3; pointer-events: none; }
+    .script-wave-line { position: absolute; width: 100%; height: 2px; background: var(--color-teal-light); opacity: 0.4; animation: script-wave-animation 3s ease-in-out infinite; transform-origin: center; }
+    .script-wave-line:nth-child(1) { animation-delay: 0s; height: 3px; transform: translateY(-20px); }
+    .script-wave-line:nth-child(2) { animation-delay: 0.3s; height: 2px; transform: translateY(-10px); }
+    .script-wave-line:nth-child(3) { animation-delay: 0.6s; height: 4px; transform: translateY(0); }
+    .script-wave-line:nth-child(4) { animation-delay: 0.9s; height: 2px; transform: translateY(10px); }
+    .script-wave-line:nth-child(5) { animation-delay: 1.2s; height: 3px; transform: translateY(20px); }
+    .script-wave-line:nth-child(6) { animation-delay: 1.5s; height: 2px; transform: translateY(30px); }
+    @keyframes script-wave-animation {
+      0%, 100% { transform: scaleX(0.3) translateX(-50%) translateY(0); opacity: 0.2; }
+      50% { transform: scaleX(1) translateX(0) translateY(0); opacity: 0.5; }
+    }
+    .transcript-content { position: relative; z-index: 1; min-height: 150px; max-height: 400px; overflow-y: auto; }
+    .transcript-placeholder { text-align: center; color: var(--color-text-tertiary); font-size: var(--font-size-sm); padding: var(--spacing-2xl) var(--spacing-md); font-style: italic; }
+    .transcript-message { margin-bottom: var(--spacing-md); padding: var(--spacing-md); background: var(--color-bg-secondary); border-radius: var(--radius-md); animation: fadeInUp 0.3s ease-out; }
+    .transcript-message.user { background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(34, 211, 238, 0.1) 100%); margin-left: var(--spacing-xl); border-left: 3px solid var(--color-teal); }
+    .transcript-message.agent { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(52, 211, 153, 0.1) 100%); margin-right: var(--spacing-xl); border-left: 3px solid var(--color-secondary); }
+    .transcript-message .speaker { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-teal); margin-bottom: var(--spacing-xs); text-transform: uppercase; letter-spacing: 0.05em; }
+    .transcript-message.user .speaker { color: var(--color-teal); }
+    .transcript-message.agent .speaker { color: var(--color-secondary); }
+    .transcript-message .text { color: var(--color-text-primary); font-size: var(--font-size-sm); line-height: var(--line-height-relaxed); }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========================================
+       FOOTER
+       ======================================== */
+    .footer { background-color: var(--color-text-primary); color: var(--color-text-tertiary); padding: var(--spacing-4xl) 0 var(--spacing-xl); }
+    .container { width: 100%; max-width: var(--container-max-width); margin-left: auto; margin-right: auto; padding-left: var(--container-padding); padding-right: var(--container-padding); }
+    .footer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--spacing-2xl); margin-bottom: var(--spacing-2xl); }
+    .footer-column h3 { color: var(--color-text-inverse); font-size: var(--font-size-base); margin-bottom: var(--spacing-md); }
+    .footer-column ul { list-style: none; }
+    .footer-column a { color: var(--color-text-tertiary); display: block; padding: var(--spacing-xs) 0; transition: color var(--transition-fast); }
+    .footer-column a:hover { color: var(--color-text-inverse); }
+    .newsletter { margin-top: var(--spacing-xl); display: flex; gap: var(--spacing-sm); max-width: 400px; }
+    .newsletter input { flex: 1; padding: var(--spacing-sm) var(--spacing-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background-color: var(--color-surface); color: var(--color-text-primary); font-size: var(--font-size-base); }
+    .newsletter button { padding: var(--spacing-sm) var(--spacing-lg); background-color: var(--color-primary); color: var(--color-text-inverse); border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: var(--font-weight-medium); transition: background-color var(--transition-fast); }
+    .newsletter button:hover { background-color: var(--color-primary-dark); }
+    .footer-bottom { margin-top: var(--spacing-2xl); padding-top: var(--spacing-xl); border-top: 1px solid rgba(255, 255, 255, 0.1); text-align: center; font-size: var(--font-size-sm); color: var(--color-text-tertiary); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
+
+    /* ========================================
+       RESPONSIVE DESIGN
+       ======================================== */
+    @media (max-width: 1024px) {
+      .container-two-panel { grid-template-columns: 1fr; gap: var(--spacing-2xl); }
+      .hero-two-panel { min-height: auto; padding: var(--spacing-2xl) 0; }
+      .demo-visualizer { min-height: 300px; }
+    }
+    @media (max-width: 768px) {
+      .hero-content h1 { font-size: var(--font-size-3xl); }
+      .brand-highlight::before { width: 8px; height: 30px; left: -15px; }
+      .sticky-nav ul { position: fixed; top: 60px; left: 0; right: 0; background-color: var(--color-surface); flex-direction: column; padding: var(--spacing-lg); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-lg); transform: translateY(-100%); opacity: 0; visibility: hidden; transition: all var(--transition-base); z-index: var(--z-dropdown); }
+      .sticky-nav ul.mobile-menu-open { transform: translateY(0); opacity: 1; visibility: visible; }
+      .mobile-menu-toggle { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="sticky-nav" role="banner">
+    <nav role="navigation" aria-label="Main navigation">
+      <a href="index.html" class="logo" aria-label="ARJUN YOUR WELLNESS SUPPOTER - Home">ARJUN</a>
+      <ul role="menubar">
+        <li role="none"><a href="index.html#features" role="menuitem">Features</a></li>
+        <li role="none"><a href="index.html#how-it-works" role="menuitem">How It Works</a></li>
+        <li role="none"><a href="index.html#testimonials" role="menuitem">Testimonials</a></li>
+        <li role="none"><a href="index.html#faq" role="menuitem">FAQ</a></li>
+        <li role="none"><a href="index.html#contact" role="menuitem">Contact</a></li>
+        <li role="none"><a href="index_webrtc.html" role="menuitem" class="active">Demo</a></li>
+      </ul>
+      <button class="mobile-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </nav>
+  </header>
+
+  <main role="main">
+    <!-- Main Two-Panel Layout -->
+    <section class="hero-two-panel" id="hero" aria-labelledby="hero-heading">
+      <div class="container-two-panel">
+        <!-- Left Panel: Marketing Content -->
+        <div class="left-panel">
+          <div class="hero-content">
+            <h1 id="hero-heading">
+              Calm every call with<br>
+              <span class="brand-highlight">ARJUN YOUR WELLNESS SUPPOTER</span>
+            </h1>
+            <p class="subheadline">
+              Bilingual wellness guides that provide support, maintain wellness goals, 
+              and let every user feel supported.
+            </p>
+            <div class="cta-group">
+              <button id="connectBtn" class="btn primary" aria-label="Connect to backend">
+                Connect
+              </button>
+              <button id="endCallBtn" class="btn danger" aria-label="End call" disabled>
+                End Call
+              </button>
+            </div>
+          </div>
+          
+          <!-- Scenario Cards -->
+          <div class="scenario-cards">
+            <div class="scenario-card active" data-scenario="wellness_support" id="scenario-wellness">
+              <div class="scenario-header">Hinglish - English</div>
+              <h3>Wellness Guidance</h3>
+              <p>Personalized wellness goals and daily support</p>
+              <div class="scenario-footer">Handled by ARJUN Voice</div>
+            </div>
+            <div class="scenario-card" data-scenario="health_check" id="scenario-health">
+              <div class="scenario-header">Hindi - English</div>
+              <h3>Wellness Check-in</h3>
+              <p>Bilingual wellness support and emotional care</p>
+              <div class="scenario-footer">Handled by ARJUN Voice</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Right Panel: Interactive Demo -->
+        <div class="right-panel">
+          <div class="demo-selector">
+            <button class="scenario-pill" id="scenarioPill" aria-label="Select a scenario to start">
+              <span class="pill-dot"></span>
+              Select a scenario to start
+            </button>
+          </div>
+          
+          <div class="demo-visualizer">
+            <!-- Control Buttons Above Visualizer -->
+            <div class="visualizer-controls">
+              <button id="startCallBtn" class="btn secondary" aria-label="Start call" disabled>
+                Start Call
+              </button>
+              <button id="startSpeakingBtn" class="btn secondary" aria-label="Start speaking" disabled>
+                Start Speaking
+              </button>
+            </div>
+            
+            <div class="audio-waves">
+              <!-- Wave lines will be generated by JS -->
+            </div>
+            <div class="phone-icon-center">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </div>
+            <div class="audio-bars">
+              <!-- Audio bars will be generated by JS -->
+            </div>
+          </div>
+          
+          <div class="live-script">
+            <h3>Live Conversation Script</h3>
+            <div class="script-waves">
+              <!-- Wave lines will be generated by JS -->
+            </div>
+            <div id="liveTranscript" class="transcript-content">
+              <div class="transcript-placeholder">
+                Start a call to see the live transcript...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-column">
+          <h3>Company</h3>
+          <ul>
+            <li><a href="index.html#about">About Us</a></li>
+            <li><a href="index.html#careers">Careers</a></li>
+            <li><a href="index.html#press">Press</a></li>
+            <li><a href="index.html#blog">Blog</a></li>
+          </ul>
+        </div>
+        <div class="footer-column">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="index.html#features">Features</a></li>
+            <li><a href="index.html#how-it-works">How It Works</a></li>
+            <li><a href="index_webrtc.html">Demo</a></li>
+            <li><a href="index.html#pricing">Pricing</a></li>
+          </ul>
+        </div>
+        <div class="footer-column">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="index.html#docs">Documentation</a></li>
+            <li><a href="index.html#help">Help Center</a></li>
+            <li><a href="index.html#api">API Reference</a></li>
+            <li><a href="index.html#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="footer-column">
+          <h3>Legal</h3>
+          <ul>
+            <li><a href="index.html#privacy">Privacy Policy</a></li>
+            <li><a href="index.html#terms">Terms of Service</a></li>
+            <li><a href="index.html#security">Security</a></li>
+            <li><a href="index.html#compliance">Compliance</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="footer-column">
+        <h3>Stay Updated</h3>
+        <p style="margin-bottom: var(--spacing-sm); color: var(--color-text-tertiary);">
+          Subscribe to our newsletter for product updates and industry insights.
+        </p>
+        <form class="newsletter" aria-label="Newsletter subscription">
+          <label for="newsletter-email-demo" class="sr-only">Email address</label>
+          <input 
+            type="email" 
+            id="newsletter-email-demo" 
+            name="email" 
+            placeholder="Enter your email"
+            aria-label="Email address for newsletter"
+            required
+          />
+          <button type="submit" aria-label="Subscribe to newsletter">Subscribe</button>
+        </form>
+      </div>
+      
+      <div class="footer-bottom">
+        <p>&copy; 2025 ARJUN YOUR WELLNESS SUPPOTER. All rights reserved. | Built with care for your wellness.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- LiveKit WebRTC Client -->
+  <script src="./vendor/livekit-client.umd.min.js" onerror="(function(){var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js'; document.head.appendChild(s);})();"></script>
+  
+  <!-- Audio element for agent voice -->
+  <audio id="agentAudio" autoplay playsinline style="display:none;"></audio>
+  
+  <script>
+    // ========================================
+    // MOBILE NAVIGATION
+    // ========================================
+    function initMobileNav() {
+      const toggle = document.querySelector('.mobile-menu-toggle');
+      const nav = document.querySelector('.sticky-nav ul');
+      
+      if (!toggle || !nav) return;
+      
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-controls', 'main-navigation');
+      nav.id = 'main-navigation';
+      nav.setAttribute('aria-label', 'Main navigation');
+      
+      toggle.addEventListener('click', function() {
+        const isOpen = nav.classList.contains('mobile-menu-open');
+        nav.classList.toggle('mobile-menu-open');
+        toggle.setAttribute('aria-expanded', !isOpen);
+      });
+      
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && nav.classList.contains('mobile-menu-open')) {
+          nav.classList.remove('mobile-menu-open');
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.focus();
+        }
+      });
+    }
+
+    // ========================================
+    // AUDIO VISUALIZER ANIMATION
+    // ========================================
+    function initAudioVisualizer() {
+      const audioWaves = document.querySelector('.audio-waves');
+      const audioBars = document.querySelector('.audio-bars');
+      const scriptWaves = document.querySelector('.script-waves');
+      
+      if (audioWaves) {
+        for (let i = 0; i < 5; i++) {
+          const wave = document.createElement('div');
+          wave.className = 'audio-wave-line';
+          audioWaves.appendChild(wave);
+        }
+      }
+      
+      if (audioBars) {
+        for (let i = 0; i < 8; i++) {
+          const bar = document.createElement('div');
+          bar.className = 'audio-bar';
+          audioBars.appendChild(bar);
+        }
+      }
+      
+      if (scriptWaves) {
+        for (let i = 0; i < 6; i++) {
+          const wave = document.createElement('div');
+          wave.className = 'script-wave-line';
+          scriptWaves.appendChild(wave);
+        }
+      }
+    }
+
+    // ========================================
+    // NEWSLETTER FORM
+    // ========================================
+    function initNewsletter() {
+      const newsletterForms = document.querySelectorAll('.newsletter');
+      newsletterForms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          const input = this.querySelector('input[type="email"]');
+          const email = input ? input.value.trim() : '';
+          if (!email || !email.includes('@')) {
+            alert('Please enter a valid email address.');
+            return;
+          }
+          alert('Thank you for subscribing! (This is a demo - no email was sent)');
+          if (input) input.value = '';
+        });
+      });
+    }
+    // Resolve LiveKit UMD global
+    function resolveLiveKit() {
+      return (
+        window.livekitClient ||
+        window.LiveKit ||
+        window.Livekit ||
+        window.livekit ||
+        window.LiveKitClient ||
+        window.LivekitClient ||
+        null
+      );
+    }
+    
+    let lk = resolveLiveKit();
+    
+    // ARJUN WebRTC Client Integration
+    class ArjunWebRTCClient {
+      constructor() {
+        this.room = null;
+        this.micTrack = null;
+        this.connected = false;
+        this.inCall = false;
+        this.isPublishing = false;
+        this.currentScenario = null;
+        this.currentAgentType = null;
+        
+        this.elements = {
+          connectBtn: document.getElementById('connectBtn'),
+          endCallBtn: document.getElementById('endCallBtn'),
+          startCallBtn: document.getElementById('startCallBtn'),
+          startSpeakingBtn: document.getElementById('startSpeakingBtn'),
+          scenarioPill: document.getElementById('scenarioPill'),
+          liveTranscript: document.getElementById('liveTranscript'),
+          agentAudio: document.getElementById('agentAudio'),
+          scenarioCards: {
+            wellness: document.getElementById('scenario-wellness'),
+            health: document.getElementById('scenario-health')
+          }
+        };
+        
+        this.init();
+      }
+      
+      init() {
+        // Initialize scenario card clicks
+        Object.values(this.elements.scenarioCards).forEach(card => {
+          if (card) {
+            card.addEventListener('click', () => this.handleScenarioClick(card));
+          }
+        });
+        
+        // Initialize control buttons
+        if (this.elements.connectBtn) {
+          this.elements.connectBtn.addEventListener('click', () => this.connect());
+        }
+        if (this.elements.endCallBtn) {
+          this.elements.endCallBtn.addEventListener('click', () => this.disconnect());
+        }
+        if (this.elements.startCallBtn) {
+          this.elements.startCallBtn.addEventListener('click', () => this.startCall());
+        }
+        if (this.elements.startSpeakingBtn) {
+          this.elements.startSpeakingBtn.addEventListener('click', () => this.toggleMic());
+        }
+        
+        // Initialize scenario pill click (optional, for scenario selection)
+        if (this.elements.scenarioPill) {
+          this.elements.scenarioPill.addEventListener('click', () => {
+            if (!this.currentScenario) {
+              alert('Please select a scenario first');
+            }
+          });
+        }
+        
+        this.updateButtonStates();
+      }
+      
+      updateButtonStates() {
+        if (this.elements.connectBtn) {
+          this.elements.connectBtn.disabled = this.connected;
+        }
+        if (this.elements.endCallBtn) {
+          this.elements.endCallBtn.disabled = !this.inCall;
+        }
+        if (this.elements.startCallBtn) {
+          this.elements.startCallBtn.disabled = !this.connected || this.inCall;
+        }
+        if (this.elements.startSpeakingBtn) {
+          this.elements.startSpeakingBtn.disabled = !this.inCall;
+          if (this.elements.startSpeakingBtn) {
+            this.elements.startSpeakingBtn.textContent = this.isPublishing ? 'Stop Speaking' : 'Start Speaking';
+            if (this.isPublishing) {
+              this.elements.startSpeakingBtn.classList.remove('secondary');
+              this.elements.startSpeakingBtn.classList.add('danger');
+            } else {
+              this.elements.startSpeakingBtn.classList.remove('danger');
+              this.elements.startSpeakingBtn.classList.add('secondary');
+            }
+          }
+        }
+      }
+      
+      async connect() {
+        // Simple connection state - just marks as connected
+        // Actual LiveKit connection happens in startCall()
+        this.connected = true;
+        this.updateButtonStates();
+        this.updateTranscript('System', 'Connected. Select a scenario and click Start Call.', 'system');
+      }
+      
+      async handleScenarioClick(card) {
+        // Update active scenario
+        Object.values(this.elements.scenarioCards).forEach(c => {
+          c?.classList.remove('active');
+        });
+        card.classList.add('active');
+        
+        // Update pill
+        const scenarioName = card.querySelector('h3')?.textContent || 'Wellness Guidance';
+        if (this.elements.scenarioPill) {
+          this.elements.scenarioPill.innerHTML = `<span class="pill-dot"></span> ${scenarioName}`;
+          this.elements.scenarioPill.classList.add('active');
+        }
+        
+        this.currentScenario = card.dataset.scenario;
+        
+        // If already in call, send scenario context
+        if (this.inCall && this.room) {
+          await this.sendContext();
+        }
+      }
+      
+      async startCall() {
+        if (!this.connected) {
+          this.updateTranscript('System', 'Please click Connect first.', 'system');
+          return;
+        }
+        
+        if (!this.currentScenario) {
+          // Auto-select first scenario if none selected
+          const firstCard = this.elements.scenarioCards.wellness || this.elements.scenarioCards.health;
+          if (firstCard) {
+            await this.handleScenarioClick(firstCard);
+          } else {
+            this.updateTranscript('System', 'Please select a scenario first.', 'system');
+            return;
+          }
+        }
+        
+        if (this.inCall) {
+          await this.disconnect();
+          return;
+        }
+        
+        try {
+          if (!lk || !lk.Room) {
+            this.updateTranscript('System', 'LiveKit library not loaded. Please refresh the page.', 'system');
+            alert('LiveKit library not loaded. Please refresh the page.');
+            return;
+          }
+        
+          // Use room name format that backend expects
+          const roomName = `arjun-${Date.now()}`;
+          const token = await this.fetchToken(roomName, `web-${Math.floor(Math.random() * 1e6)}`);
+          
+          this.room = new lk.Room({ audioCaptureDefaults: { echoCancellation: true } });
+          
+          this.wireRoomEvents();
+          await this.room.connect('ws://localhost:7880', token);
+          
+          // Subscribe to remote audio tracks from agent
+          this.room.on(lk.RoomEvent.TrackSubscribed, (track, pub, participant) => {
+            if (track.kind === lk.Track.Kind.Audio && this.elements.agentAudio) {
+              track.attach(this.elements.agentAudio);
+              this.updateTranscript('System', `Audio connected from ${participant.identity}`, 'system');
+            }
+          });
+          
+          this.inCall = true;
+          this.updateButtonStates();
+          this.updateTranscript('System', 'Call started. Connected to ARJUN backend agent.', 'system');
+          
+          // Send initial context with proper format expected by backend
+          await this.sendContext();
+          
+          // Don't auto-start microphone - user must click "Start Speaking"
+          this.updateTranscript('System', 'Click "Start Speaking" to activate microphone.', 'system');
+          
+        } catch (e) {
+          console.error('Call failed:', e);
+          this.updateTranscript('System', `Connection failed: ${e.message}`, 'system');
+          this.inCall = false;
+          this.updateButtonStates();
+        }
+      }
+      
+      async sendContext() {
+        if (!this.room || !this.currentScenario) return;
+        
+        // Map scenario to backend expected issue_type
+        // Backend expects: order_tracking, price_tag, seal_tag, escalation
+        // For wellness support, we'll use order_tracking as a general purpose handler
+        const scenarioToIssueType = {
+          'wellness_support': 'order_tracking',  // Wellness guidance -> general support
+          'health_check': 'order_tracking'      // Wellness check-in -> general support
+        };
+        
+        const issueType = scenarioToIssueType[this.currentScenario] || 'order_tracking';
+        
+        // Backend expects: type, order_id (optional), issue_type
+        const contextData = {
+          type: 'set_context',
+          issue_type: issueType,
+          // order_id can be added later if user provides it
+        };
+        
+        try {
+          const data = new TextEncoder().encode(JSON.stringify(contextData));
+          await this.room.localParticipant.publishData(data, lk.DataPacket_Kind.RELIABLE);
+          this.updateTranscript('System', `Context sent to backend: ${issueType}`, 'system');
+        } catch (e) {
+          console.error('Failed to send context:', e);
+          this.updateTranscript('System', `Failed to send context: ${e.message}`, 'system');
+        }
+      }
+      
+      async toggleMic() {
+        if (!this.room) {
+          this.updateTranscript('System', 'Please start a call first.', 'system');
+          return;
+        }
+        
+        try {
+          if (!this.isPublishing) {
+            this.micTrack = await lk.createLocalAudioTrack({ echoCancellation: true });
+            await this.room.localParticipant.publishTrack(this.micTrack);
+            this.isPublishing = true;
+            this.updateButtonStates();
+            this.updateTranscript('System', 'Microphone activated. You can speak now.', 'system');
+          } else {
+            await this.room.localParticipant.unpublishTrack(this.micTrack, true);
+            if (this.micTrack) {
+              this.micTrack.stop();
+              this.micTrack = null;
+            }
+            this.isPublishing = false;
+            this.updateButtonStates();
+            this.updateTranscript('System', 'Microphone deactivated.', 'system');
+          }
+        } catch (e) {
+          console.error('Mic toggle failed:', e);
+          this.updateTranscript('System', `Mic error: ${e.message}`, 'system');
+        }
+      }
+      
+      async disconnect() {
+        try {
+          if (this.micTrack) {
+            await this.room?.localParticipant.unpublishTrack(this.micTrack, true);
+            this.micTrack.stop();
+            this.micTrack = null;
+          }
+          
+          if (this.room) {
+            await this.room.disconnect();
+            this.room = null;
+          }
+          
+          this.inCall = false;
+          this.isPublishing = false;
+          this.connected = true; // Keep connected state, just end call
+          this.updateButtonStates();
+          this.updateTranscript('System', 'Call ended. You can start a new call.', 'system');
+          
+        } catch (e) {
+          console.error('Disconnect error:', e);
+          this.updateTranscript('System', `Disconnect error: ${e.message}`, 'system');
+        }
+      }
+      
+      wireRoomEvents() {
+        this.room
+          .on(lk.RoomEvent.ParticipantConnected, (p) => {
+            this.updateTranscript('System', `Participant joined: ${p.identity}`, 'system');
+          })
+          .on(lk.RoomEvent.ParticipantDisconnected, (p) => {
+            this.updateTranscript('System', `Participant left: ${p?.identity || ''}`, 'system');
+          })
+          .on(lk.RoomEvent.Disconnected, () => {
+            this.inCall = false;
+            this.updateTranscript('System', 'Disconnected from room', 'system');
+          })
+          .on(lk.RoomEvent.DataReceived, (payload, participant, kind) => {
+            try {
+              const text = new TextDecoder().decode(payload);
+              const msg = JSON.parse(text);
+              this.handleDataMessage(msg);
+            } catch (e) {
+              console.error('Data decode error:', e);
+            }
+          });
+      }
+      
+      handleDataMessage(msg) {
+        switch (msg.type) {
+          case 'transcription':
+            const text = (msg.text || '').trim();
+            if (text) {
+              const speaker = msg.speaker === 'user' ? 'user' : 'agent';
+              const label = speaker === 'user' ? 'You' : 'ARJUN';
+              this.updateTranscript(label, text, speaker);
+            }
+            break;
+            
+          case 'agent_changed':
+            const label = msg.agent_name || msg.agent_type || 'ARJUN';
+            this.updateTranscript('System', `Now talking to ${label}`, 'system');
+            break;
+            
+          default:
+            // Ignore other message types
+            break;
+        }
+      }
+      
+      updateTranscript(speaker, text, type) {
+        const transcriptEl = this.elements.liveTranscript;
+        if (!transcriptEl) return;
+        
+        // Remove placeholder
+        const placeholder = transcriptEl.querySelector('.transcript-placeholder');
+        if (placeholder) {
+          placeholder.remove();
+        }
+        
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `transcript-message ${type}`;
+        
+        const speakerDiv = document.createElement('div');
+        speakerDiv.className = 'speaker';
+        speakerDiv.textContent = speaker;
+        
+        const textDiv = document.createElement('div');
+        textDiv.className = 'text';
+        textDiv.textContent = text;
+        
+        messageDiv.appendChild(speakerDiv);
+        messageDiv.appendChild(textDiv);
+        
+        transcriptEl.appendChild(messageDiv);
+        transcriptEl.scrollTop = transcriptEl.scrollHeight;
+      }
+      
+      async fetchToken(room, user) {
+        const resp = await fetch(`http://127.0.0.1:8787/token?room=${encodeURIComponent(room)}&user=${encodeURIComponent(user)}`);
+        if (!resp.ok) {
+          throw new Error(`Token fetch failed: ${resp.status}`);
+        }
+        const data = await resp.json();
+        return data.token;
+      }
+    }
+    
+    // Initialize on DOM ready
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize UI components
+      initMobileNav();
+      initAudioVisualizer();
+      initNewsletter();
+      
+      // Initialize LiveKit
+      lk = resolveLiveKit();
+      
+      if (!lk) {
+        const warn = document.createElement('div');
+        warn.className = 'transcript-message system';
+        warn.innerHTML = '<div class="speaker">System</div><div class="text">LiveKit library not loaded. Some features may not work.</div>';
+        const transcript = document.getElementById('liveTranscript');
+        if (transcript) {
+          const placeholder = transcript.querySelector('.transcript-placeholder');
+          if (placeholder) placeholder.remove();
+          transcript.appendChild(warn);
+        }
+        console.warn('LiveKit client library not available.');
+      }
+      
+      // Initialize ARJUN client
+      window.arjunClient = new ArjunWebRTCClient();
+    });
+  </script>
+</body>
+</html>

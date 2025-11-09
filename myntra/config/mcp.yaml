@@ -1,0 +1,55 @@
+# MCP Server Configuration
+# Updated for Streamable HTTP (2025-03-26 spec)
+
+servers:
+  - id: routing
+    agent_id: routing
+    transport: streamable_http  # Using new transport
+    url: http://127.0.0.1:8791
+    headers:
+      X-API-Key: ${MCP_API_KEY:}  # Optional authentication, empty default
+    session_timeout: 900
+    retry_attempts: 3
+    retry_delay: 1000
+    enabled: true
+  
+  # Future specialist servers (not yet implemented)
+  - id: order_tracking
+    agent_id: order_tracking
+    transport: streamable_http
+    url: http://127.0.0.1:8792
+    enabled: false
+  
+  - id: price_tag
+    agent_id: price_tag
+    transport: stdio  # Can use stdio for simpler tools
+    command: ["python", "-m", "agents.price_tag.mcp.server"]
+    enabled: false
+  
+  - id: seal_tag
+    agent_id: seal_tag
+    transport: streamable_http
+    url: http://127.0.0.1:8794
+    enabled: false
+
+
+# Global settings
+settings:
+  default_timeout: 30
+  max_connections: 10
+  stream_to_ui: true  # Forward progress events to UI
+  use_redis: false  # Use in-memory storage for development
+  redis_url: redis://localhost:6379  # For production
+  debug_mode: true
+  
+  # Session management
+  session_ttl: 900  # 15 minutes
+  cleanup_interval: 60  # Check every minute
+  
+  # Performance tuning
+  tool_cache_ttl: 300  # Cache tool definitions for 5 minutes
+  connection_pool_size: 5
+  
+  # Observability
+  enable_tracing: false  # OpenTelemetry tracing
+  enable_metrics: false  # Prometheus metrics

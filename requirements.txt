@@ -1,0 +1,19 @@
+livekit-agents[azure]==1.2.3
+livekit-agents[openai]==1.2.3
+livekit-plugins-azure==1.2.3
+livekit-plugins-openai==1.2.3
+livekit-plugins-silero==1.2.3
+livekit-api==1.0.5
+livekit-protocol==1.0.5
+python-dotenv==1.1.1
+websockets==15.0.1
+numpy>=1.21.0
+jinja2==3.1.6
+markupsafe==3.0.2
+pyyaml==6.0.2
+
+# MCP Support (Model Context Protocol)
+fastapi==0.116.1
+uvicorn[standard]==0.32.0
+httpx[http2]==0.28.1
+h2==4.1.0

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Center WebSocket Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.connected { background-color: #d4edda; color: #155724; }
+        .status.disconnected { background-color: #f8d7da; color: #721c24; }
+        .status.calling { background-color: #fff3cd; color: #856404; }
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button.primary { background-color: #007bff; color: white; }
+        button.danger { background-color: #dc3545; color: white; }
+        button.success { background-color: #28a745; color: white; }
+        button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .log {
+            height: 200px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .audio-controls {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        #volumeLevel {
+            width: 100%;
+            height: 10px;
+            background-color: #28a745;
+            border-radius: 5px;
+            transition: width 0.1s;
+        }
+        .transcription-container {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .transcription-message {
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 8px;
+            animation: fadeIn 0.3s ease-in;
+        }
+        .transcription-user {
+            background-color: #d1ecf1;
+            border-left: 3px solid #0c5460;
+            text-align: left;
+        }
+        .transcription-agent {
+            background-color: #d4edda;
+            border-left: 3px solid #155724;
+            text-align: left;
+        }
+        .transcription-label {
+            font-weight: bold;
+            color: #495057;
+            font-size: 0.85em;
+            margin-bottom: 3px;
+        }
+        .transcription-text {
+            color: #212529;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📞 Call Center WebSocket Client</h1>
+        
+        <div id="status" class="status disconnected">Disconnected</div>
+        
+        <div class="controls">
+            <button id="connectBtn" class="primary">Connect to Bridge</button>
+            <button id="joinRoomBtn" class="success" disabled>Join Call Room</button>
+            <button id="startRecordBtn" class="primary" disabled>Start Recording</button>
+            <button id="stopRecordBtn" class="danger" disabled>Stop Recording</button>
+            <button id="muteBtn" class="primary" disabled>Mute</button>
+            <button id="disconnectBtn" class="danger" disabled>Disconnect</button>
+        </div>
+        
+        <div class="audio-controls">
+            <h3>Audio Status</h3>
+            <p>Volume Level: <span id="volumeText">0%</span></p>
+            <div style="background-color: #dee2e6; height: 10px; border-radius: 5px;">
+                <div id="volumeLevel" style="width: 0%; height: 100%; background-color: #28a745; border-radius: 5px;"></div>
+            </div>
+            <p>Audio Format: 16-bit PCM, 48kHz Mono</p>
+        </div>
+        
+        <h3>Live Transcription</h3>
+        <div id="transcriptionContainer" class="transcription-container">
+            <div style="text-align: center; color: #6c757d; padding: 20px;">
+                Start a call to see live transcriptions...
+            </div>
+        </div>
+        
+        <h3>Connection Log</h3>
+        <div id="log" class="log"></div>
+        
+        <h3>Configuration</h3>
+        <p><strong>Bridge Server:</strong> <span id="bridgeUrl">ws://localhost:8765</span></p>
+        <p><strong>Room Name:</strong> <span id="roomName">call-center-room</span></p>
+    </div>
+
+    <script>
+        class CallCenterClient {
+            constructor() {
+                this.ws = null;
+                this.isConnected = false;
+                this.wsReady = false;
+                this.isRecording = false;
+                this.isMuted = false;
+                this.mediaRecorder = null;
+                this.audioStream = null;
+                this.audioContext = null;
+                this.analyser = null;
+                this.scriptProcessor = null;
+                this.bridgeUrl = 'ws://localhost:8765';
+                this.roomName = 'call-center-room';
+                
+                // Transcription state tracking
+                this._currentUserTextNode = null; // DOM node for active user segment
+                this._currentUserFinalized = false; // whether active user segment is final
+
+                this.initializeUI();
+            }
+            
+            initializeUI() {
+                // Button event listeners
+                document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+                document.getElementById('joinRoomBtn').addEventListener('click', () => this.joinRoom());
+                document.getElementById('startRecordBtn').addEventListener('click', () => this.startRecording());
+                document.getElementById('stopRecordBtn').addEventListener('click', () => this.stopRecording());
+                document.getElementById('muteBtn').addEventListener('click', () => this.toggleMute());
+                document.getElementById('disconnectBtn').addEventListener('click', () => this.disconnect());
+                
+                // Update UI with configuration
+                document.getElementById('bridgeUrl').textContent = this.bridgeUrl;
+                document.getElementById('roomName').textContent = this.roomName;
+            }
+            
+            log(message) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logElement = document.getElementById('log');
+                logElement.innerHTML += `[${timestamp}] ${message}\n`;
+                logElement.scrollTop = logElement.scrollHeight;
+                console.log(`[CallCenter] ${message}`);
+            }
+            
+            updateStatus(status, className) {
+                const statusElement = document.getElementById('status');
+                statusElement.textContent = status;
+                statusElement.className = `status ${className}`;
+            }
+            
+            updateButtons() {
+                document.getElementById('connectBtn').disabled = this.isConnected;
+                document.getElementById('joinRoomBtn').disabled = !this.isConnected;
+                document.getElementById('startRecordBtn').disabled = !this.isConnected || this.isRecording;
+                document.getElementById('stopRecordBtn').disabled = !this.isRecording;
+                document.getElementById('muteBtn').disabled = !this.isRecording;
+                document.getElementById('disconnectBtn').disabled = !this.isConnected;
+                
+                document.getElementById('muteBtn').textContent = this.isMuted ? 'Unmute' : 'Mute';
+            }
+            
+            async connect() {
+                try {
+                    this.log('Connecting to WebSocket bridge...');
+                    this.ws = new WebSocket(this.bridgeUrl);
+                    
+                    this.ws.onopen = () => {
+                        this.isConnected = true;
+                        this.log('Connected to WebSocket bridge');
+                        this.updateStatus('Connected to Bridge', 'connected');
+                        this.updateButtons();
+                        
+                        // Add a small delay before allowing messages
+                        setTimeout(() => {
+                            this.wsReady = true;
+                            this.log('WebSocket ready for messages');
+                        }, 200);
+                    };
+                    
+                    this.ws.onmessage = (event) => {
+                        this.handleWebSocketMessage(event);
+                    };
+                    
+                    this.ws.onclose = () => {
+                        this.isConnected = false;
+                        this.wsReady = false;
+                        this.log('Disconnected from WebSocket bridge');
+                        this.updateStatus('Disconnected', 'disconnected');
+                        this.updateButtons();
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        this.log(`WebSocket error: ${error}`);
+                    };
+                    
+                } catch (error) {
+                    this.log(`Connection error: ${error.message}`);
+                }
+            }
+            
+            handleWebSocketMessage(event) {
+                if (event.data instanceof ArrayBuffer) {
+                    // Handle incoming audio data
+                    this.handleIncomingAudio(event.data);
+                } else if (event.data instanceof Blob) {
+                    // Handle incoming audio data as Blob
+                    event.data.arrayBuffer().then(buffer => {
+                        this.handleIncomingAudio(buffer);
+                    });
+                } else if (typeof event.data === 'string') {
+                    // Handle JSON messages
+                    try {
+                        const message = JSON.parse(event.data);
+                        this.handleControlMessage(message);
+                    } catch (error) {
+                        this.log(`Error parsing message: ${error.message}`);
+                    }
+                } else {
+                    this.log(`Unknown message type: ${typeof event.data}`);
+                }
+            }
+            
+            handleControlMessage(message) {
+                switch (message.type) {
+                    case 'room_joined':
+                        this.log(`Joined room: ${message.room_name}`);
+                        this.updateStatus('In Call Room', 'calling');
+                        // Clear transcription container when joining room
+                        this.clearTranscriptions();
+                        break;
+                    case 'room_left':
+                        this.log('Left room');
+                        this.updateStatus('Connected to Bridge', 'connected');
+                        break;
+                    case 'participant_joined':
+                        this.log(`Participant joined: ${message.participant_id}`);
+                        break;
+                    case 'error':
+                        this.log(`Error: ${message.message}`);
+                        break;
+                    case 'transcription':
+                        // Handle transcription messages
+                        this.handleTranscription(message);
+                        break;
+                    default:
+                        // Check if it's a transcription-related message
+                        if (message.topic === 'lk.transcription' || message.text || message.transcript) {
+                            this.handleTranscription(message);
+                        } else {
+                            this.log(`Unknown message type: ${message.type}`);
+                        }
+                }
+            }
+            
+            handleTranscription(message) {
+                const text = message.text || message.transcript || message.message || '';
+                const speaker = message.speaker || 'unknown';
+                const isFinal = message.is_final === true;
+                const isUser = (speaker === 'user');
+
+                if (!text || text.trim() === '') return;
+
+                if (isUser) {
+                    // Start a new bubble if none exists or the previous one was finalized
+                    if (!this._currentUserTextNode || this._currentUserFinalized) {
+                        this.addTranscription(text, true);
+                        this._currentUserFinalized = !!isFinal;
+                    } else {
+                        // Update existing active user bubble in place
+                        this._currentUserTextNode.textContent = text;
+                        // Keep the container scrolled to bottom
+                        const container = document.getElementById('transcriptionContainer');
+                        container.scrollTop = container.scrollHeight;
+                        // Mark final if indicated
+                        if (isFinal) this._currentUserFinalized = true;
+                    }
+                } else {
+                    // Agent lines are always appended
+                    this.addTranscription(text, false);
+                }
+
+                this.log(`Transcription [${speaker}${isFinal ? ', final' : ', partial'}]: ${text.substring(0, 50)}...`);
+            }
+            
+            addTranscription(text, isUser = false) {
+                const container = document.getElementById('transcriptionContainer');
+                
+                // Clear the initial placeholder if it exists
+                if (container.querySelector('div[style*="text-align: center"]')) {
+                    container.innerHTML = '';
+                }
+                
+                // Create transcription message element
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `transcription-message ${isUser ? 'transcription-user' : 'transcription-agent'}`;
+                
+                // Add label
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'transcription-label';
+                labelDiv.textContent = isUser ? 'You:' : 'Agent:';
+                
+                // Add text
+                const textDiv = document.createElement('div');
+                textDiv.className = 'transcription-text';
+                textDiv.textContent = text;
+                
+                messageDiv.appendChild(labelDiv);
+                messageDiv.appendChild(textDiv);
+                container.appendChild(messageDiv);
+                
+                // Auto-scroll to bottom
+                container.scrollTop = container.scrollHeight;
+                
+                // Limit to last 50 messages to prevent memory issues
+                while (container.children.length > 50) {
+                    container.removeChild(container.firstChild);
+                }
+
+                // Track the last user bubble for in-place updates of partials
+                if (isUser) {
+                    this._currentUserTextNode = textDiv;
+                    this._currentUserFinalized = false;
+                }
+            }
+
+            // No separate updater needed; handled within handleTranscription
+            
+            clearTranscriptions() {
+                const container = document.getElementById('transcriptionContainer');
+                container.innerHTML = '<div style="text-align: center; color: #6c757d; padding: 20px;">Waiting for conversation to start...</div>';
+                this._currentUserTextNode = null;
+                this._currentUserFinalized = false;
+            }
+            
+            handleIncomingAudio(audioData) {
+                // Play incoming audio from agent
+                if (this.audioContext) {
+                    // Convert ArrayBuffer to AudioBuffer and play
+                    this.playAudioData(audioData);
+                }
+            }
+            
+            async playAudioData(audioData) {
+                try {
+                    // Skip processing if audio context is not ready
+                    if (!this.audioContext || this.audioContext.state === 'closed') {
+                        this.audioContext = new AudioContext({ sampleRate: 48000 });
+                    }
+                    
+                    // Resume AudioContext if suspended (required for some browsers)
+                    if (this.audioContext.state === 'suspended') {
+                        await this.audioContext.resume();
+                    }
+                    
+                    // Validate audio data to prevent protocol errors
+                    if (!audioData || audioData.byteLength < 20) {
+                        return; // Skip very small chunks
+                    }
+                    
+                    // Use setTimeout to make processing truly async and prevent blocking
+                    setTimeout(async () => {
+                        try {
+                            // Raw PCM data: 16-bit signed integers, mono
+                            const pcmData = new Int16Array(audioData);
+                            const samples = pcmData.length;
+                            
+                            // Skip empty samples
+                            if (samples < 10) {
+                                return;
+                            }
+                            
+                            // Create AudioBuffer with the correct sample rate
+                            const audioBuffer = this.audioContext.createBuffer(1, samples, 48000);
+                            const channelData = audioBuffer.getChannelData(0);
+                            
+                            // Convert 16-bit PCM to Float32 (-1 to 1) with smoother scaling
+                            for (let i = 0; i < samples; i++) {
+                                // Smooth conversion to reduce quantization artifacts
+                                let sample = pcmData[i] / 32768.0;
+                                // Apply gentle soft clipping instead of hard clipping
+                                if (sample > 0.95) sample = 0.95 + (sample - 0.95) * 0.1;
+                                if (sample < -0.95) sample = -0.95 + (sample + 0.95) * 0.1;
+                                channelData[i] = sample;
+                            }
+                            
+                            // Create gain node to control volume and prevent clipping
+                            const gainNode = this.audioContext.createGain();
+                            gainNode.gain.value = 0.7; // Balanced volume
+                            
+                            // Add low-pass filter to reduce high-frequency distortion
+                            const filter = this.audioContext.createBiquadFilter();
+                            filter.type = 'lowpass';
+                            filter.frequency.value = 8000; // Cut frequencies above 8kHz for speech
+                            
+                            // Play the audio with error handling
+                            const source = this.audioContext.createBufferSource();
+                            source.buffer = audioBuffer;
+                            
+                            source.onerror = (error) => {
+                                console.warn('Audio playback error:', error);
+                            };
+                            
+                            source.connect(filter);
+                            filter.connect(gainNode);
+                            gainNode.connect(this.audioContext.destination);
+                            source.start();
+                            
+                        } catch (error) {
+                            console.warn('Error in async audio processing:', error);
+                        }
+                    }, 0);
+                    
+                } catch (error) {
+                    this.log(`Error playing audio: ${error.message}`);
+                }
+            }
+            
+            async joinRoom() {
+                if (!this.isConnected) return;
+                
+                try {
+                    // Add small delay to ensure WebSocket is fully ready
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    
+                    // Send join room command
+                    this.sendMessage({
+                        type: 'join_room',
+                        room_name: this.roomName
+                    });
+                    
+                    this.log('Joining call room...');
+                    
+                    // Update status
+                    this.updateStatus('Joining Room...', 'connecting');
+                } catch (error) {
+                    this.log(`Error joining room: ${error.message}`);
+                }
+            }
+            
+            async startRecording() {
+                try {
+                    // Request microphone access
+                    this.audioStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            sampleRate: 48000,
+                            channelCount: 1,
+                            echoCancellation: true,
+                            noiseSuppression: true
+                        }
+                    });
+                    
+                    // Set up audio context for analysis and PCM capture
+                    this.audioContext = new AudioContext({ sampleRate: 48000 });
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 256;
+                    
+                    const source = this.audioContext.createMediaStreamSource(this.audioStream);
+                    source.connect(this.analyser);
+                    
+                    // Create ScriptProcessorNode for raw PCM capture
+                    this.scriptProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
+                    source.connect(this.scriptProcessor);
+                    this.scriptProcessor.connect(this.audioContext.destination);
+                    
+                    // Handle audio processing
+                    this.scriptProcessor.onaudioprocess = (event) => {
+                        if (this.isConnected && !this.isMuted) {
+                            const inputBuffer = event.inputBuffer;
+                            const inputData = inputBuffer.getChannelData(0); // Mono channel
+                            
+                            // Convert float32 samples to 16-bit PCM
+                            const pcmData = this.convertToPCM16(inputData);
+                            
+                            // Send PCM data via WebSocket
+                            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                                try {
+                                    this.ws.send(pcmData);
+                                } catch (error) {
+                                    console.error('Error sending audio data:', error);
+                                    this.stopRecording();
+                                }
+                            }
+                        }
+                    };
+                    
+                    this.isRecording = true;
+                    
+                    this.log('Started recording audio');
+                    this.updateStatus('Recording - In Call', 'calling');
+                    this.updateButtons();
+                    
+                    // Start volume monitoring
+                    this.startVolumeMonitoring();
+                    
+                } catch (error) {
+                    this.log(`Error starting recording: ${error.message}`);
+                }
+            }
+            
+            convertToPCM16(float32Array) {
+                // Convert Float32Array (-1 to 1) to 16-bit PCM (Int16Array)
+                const pcm16 = new Int16Array(float32Array.length);
+                for (let i = 0; i < float32Array.length; i++) {
+                    // Clamp values to [-1, 1] range and convert to 16-bit
+                    const sample = Math.max(-1, Math.min(1, float32Array[i]));
+                    pcm16[i] = sample * 0x7FFF; // Convert to 16-bit signed integer
+                }
+                return pcm16.buffer; // Return ArrayBuffer for WebSocket sending
+            }
+            
+            startVolumeMonitoring() {
+                if (!this.analyser) return;
+                
+                const monitorVolume = () => {
+                    if (!this.isRecording) return;
+                    
+                    const bufferLength = this.analyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLength);
+                    this.analyser.getByteFrequencyData(dataArray);
+                    
+                    // Calculate volume level
+                    let sum = 0;
+                    for (let i = 0; i < bufferLength; i++) {
+                        sum += dataArray[i];
+                    }
+                    const average = sum / bufferLength;
+                    const volumePercent = (average / 255) * 100;
+                    
+                    // Update UI
+                    document.getElementById('volumeLevel').style.width = `${volumePercent}%`;
+                    document.getElementById('volumeText').textContent = `${Math.round(volumePercent)}%`;
+                    
+                    requestAnimationFrame(monitorVolume);
+                };
+                
+                monitorVolume();
+            }
+            
+            stopRecording() {
+                if (this.scriptProcessor) {
+                    this.scriptProcessor.disconnect();
+                    this.scriptProcessor = null;
+                }
+                
+                if (this.audioContext && this.audioContext.state !== 'closed') {
+                    this.audioContext.close();
+                    this.audioContext = null;
+                }
+                
+                if (this.audioStream) {
+                    this.audioStream.getTracks().forEach(track => track.stop());
+                    this.audioStream = null;
+                }
+                
+                this.isRecording = false;
+                this.log('Stopped recording audio');
+                this.updateStatus('Connected to Bridge', 'connected');
+                this.updateButtons();
+            }
+            
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                
+                // Send mute command to bridge
+                this.sendMessage({
+                    type: 'mute',
+                    muted: this.isMuted
+                });
+                
+                this.log(`Audio ${this.isMuted ? 'muted' : 'unmuted'}`);
+                this.updateButtons();
+            }
+            
+            sendMessage(message) {
+                if (this.ws && this.isConnected && this.wsReady && this.ws.readyState === WebSocket.OPEN) {
+                    try {
+                        const jsonMessage = JSON.stringify(message);
+                        this.log(`Sending message: ${message.type} (${jsonMessage.length} bytes)`);
+                        this.ws.send(jsonMessage);
+                        this.log(`Message sent successfully: ${message.type}`);
+                    } catch (error) {
+                        this.log(`Error sending message: ${error.message}`);
+                    }
+                } else {
+                    this.log(`Cannot send message - WS ready: ${this.wsReady}, connected: ${this.isConnected}, readyState: ${this.ws?.readyState}`);
+                }
+            }
+            
+            disconnect() {
+                this.stopRecording();
+                
+                if (this.ws) {
+                    this.ws.close();
+                    this.ws = null;
+                }
+                
+                this.isConnected = false;
+                this.log('Disconnected from bridge');
+                this.updateStatus('Disconnected', 'disconnected');
+                this.updateButtons();
+            }
+        }
+        
+        // Initialize client when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const client = new CallCenterClient();
+            
+            // Expose client globally for debugging
+            window.callCenterClient = client;
+        });
+    </script>
+</body>
+</html>

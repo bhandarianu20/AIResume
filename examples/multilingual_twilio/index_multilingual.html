@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual Call Center WebSocket Client</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .language-selector {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .lang-btn {
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .lang-btn:hover {
+            border-color: #007bff;
+            background: #e7f3ff;
+        }
+        .lang-btn.active {
+            border-color: #007bff;
+            background: #007bff;
+            color: white;
+        }
+        .lang-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .lang-native {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.connected { background-color: #d4edda; color: #155724; }
+        .status.disconnected { background-color: #f8d7da; color: #721c24; }
+        .status.calling { background-color: #fff3cd; color: #856404; }
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button.primary { background-color: #007bff; color: white; }
+        button.danger { background-color: #dc3545; color: white; }
+        button.success { background-color: #28a745; color: white; }
+        button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .log {
+            height: 200px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .transcription-container {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .transcription-message {
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 8px;
+            animation: fadeIn 0.3s ease-in;
+        }
+        .transcription-user {
+            background-color: #d1ecf1;
+            border-left: 3px solid #0c5460;
+        }
+        .transcription-agent {
+            background-color: #d4edda;
+            border-left: 3px solid #155724;
+        }
+        .transcription-label {
+            font-weight: bold;
+            color: #495057;
+            font-size: 0.85em;
+            margin-bottom: 3px;
+        }
+        .transcription-text {
+            color: #212529;
+        }
+        .language-indicator {
+            display: inline-block;
+            background: #007bff;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin-left: 8px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 Multilingual Call Center</h1>
+            <p>AI-powered voice assistant with support for multiple Indian languages</p>
+        </div>
+        
+        <div class="language-selector">
+            <h3>Select Language / भाषा चुनें / மொழியைத் தேர்ந்தெடுக்கவும்</h3>
+            <div class="language-grid">
+                <div class="lang-btn active" data-lang="hi-IN">
+                    <div class="lang-name">Hinglish</div>
+                    <div class="lang-native">हिन्दी + English</div>
+                </div>
+                <div class="lang-btn" data-lang="en-IN">
+                    <div class="lang-name">English</div>
+                    <div class="lang-native">English Only</div>
+                </div>
+                <div class="lang-btn" data-lang="ta-IN">
+                    <div class="lang-name">Tamil</div>
+                    <div class="lang-native">தமிழ்</div>
+                </div>
+                <div class="lang-btn" data-lang="te-IN">
+                    <div class="lang-name">Telugu</div>
+                    <div class="lang-native">తెలుగు</div>
+                </div>
+                <div class="lang-btn" data-lang="mr-IN">
+                    <div class="lang-name">Marathi</div>
+                    <div class="lang-native">मराठी</div>
+                </div>
+                <div class="lang-btn" data-lang="gu-IN">
+                    <div class="lang-name">Gujarati</div>
+                    <div class="lang-native">ગુજરાતી</div>
+                </div>
+                <div class="lang-btn" data-lang="kn-IN">
+                    <div class="lang-name">Kannada</div>
+                    <div class="lang-native">ಕನ್ನಡ</div>
+                </div>
+                <div class="lang-btn" data-lang="ml-IN">
+                    <div class="lang-name">Malayalam</div>
+                    <div class="lang-native">മലയാളം</div>
+                </div>
+                <div class="lang-btn" data-lang="bn-IN">
+                    <div class="lang-name">Bengali</div>
+                    <div class="lang-native">বাংলা</div>
+                </div>
+                <div class="lang-btn" data-lang="pa-IN">
+                    <div class="lang-name">Punjabi</div>
+                    <div class="lang-native">ਪੰਜਾਬੀ</div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="status" class="status disconnected">Disconnected</div>
+        
+        <div class="controls">
+            <button id="connectBtn" class="primary">Connect to Bridge</button>
+            <button id="joinRoomBtn" class="success" disabled>Join Call Room</button>
+            <button id="startRecordBtn" class="primary" disabled>Start Recording</button>
+            <button id="stopRecordBtn" class="danger" disabled>Stop Recording</button>
+            <button id="muteBtn" class="primary" disabled>Mute</button>
+            <button id="switchLangBtn" class="primary" disabled>Switch Language</button>
+            <button id="disconnectBtn" class="danger" disabled>Disconnect</button>
+        </div>
+        
+        <div id="quickLangSwitch" style="display: none; margin-top: 10px;">
+            <button class="lang-quick-btn" data-lang="hi-IN">🗣️ Hinglish</button>
+            <button class="lang-quick-btn" data-lang="pa-IN">🗣️ ਪੰਜਾਬੀ</button>
+            <button class="lang-quick-btn" data-lang="en-IN">🗣️ English</button>
+            <button class="lang-quick-btn" data-lang="bn-IN">🗣️ বাংলা</button>
+        </div>
+        
+        <h3>Live Transcription</h3>
+        <div id="transcriptionContainer" class="transcription-container">
+            <div style="text-align: center; color: #6c757d; padding: 20px;">
+                Select a language and start a call to see live transcriptions...
+            </div>
+        </div>
+        
+        <h3>Performance Timing</h3>
+        <div id="timingContainer" class="timing-container" style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 20px; font-family: 'Courier New', monospace; font-size: 12px; max-height: 200px; overflow-y: auto; display: none;">
+            <div style="text-align: center; color: #6c757d;">No timing data available yet...</div>
+        </div>
+        
+        <h3>Connection Log</h3>
+        <div id="log" class="log"></div>
+        
+        <h3>Configuration</h3>
+        <p><strong>Selected Language:</strong> <span id="selectedLang">Hinglish (हिन्दी + English)</span></p>
+        <p><strong>Bridge Server:</strong> <span id="bridgeUrl">ws://localhost:8765</span></p>
+    </div>
+
+    <script>
+        class MultilingualCallCenterClient {
+            constructor() {
+                this.ws = null;
+                this.isConnected = false;
+                this.wsReady = false;
+                this.isRecording = false;
+                this.isMuted = false;
+                this.mediaRecorder = null;
+                this.audioStream = null;
+                this.audioContext = null;
+                this.analyser = null;
+                this.scriptProcessor = null;
+                this.bridgeUrl = 'ws://localhost:8765';
+                this.roomName = 'call-center-room';
+                this.selectedLanguage = 'hi-IN'; // Default to Hinglish
+                
+                this._currentUserTextNode = null;
+                this._currentUserFinalized = false;
+
+                // Client-side timing state (fallback when server timing not available)
+                this._sttSegmentStartAt = null;      // When we first see user's words
+                this._lastUserFinalAt = null;         // When user's utterance is finalized
+                this._agentAudioStartedAt = null;     // First agent audio frame after user final
+                this._timingCycleId = 0;              // Increment per user utterance
+                
+                this.languageNames = {
+                    'hi-IN': 'Hinglish (हिन्दी + English)',
+                    'en-IN': 'English (India)',
+                    'ta-IN': 'Tamil (தமிழ்)',
+                    'te-IN': 'Telugu (తెలుగు)',
+                    'mr-IN': 'Marathi (मराठी)',
+                    'gu-IN': 'Gujarati (ગુજરાતી)',
+                    'kn-IN': 'Kannada (ಕನ್ನಡ)',
+                    'ml-IN': 'Malayalam (മലയാളം)',
+                    'bn-IN': 'Bengali (বাংলা)',
+                    'pa-IN': 'Punjabi (ਪੰਜਾਬੀ)'
+                };
+
+                this.initializeUI();
+            }
+            
+            initializeUI() {
+                // Button event listeners
+                document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+                document.getElementById('joinRoomBtn').addEventListener('click', () => this.joinRoom());
+                document.getElementById('startRecordBtn').addEventListener('click', () => this.startRecording());
+                document.getElementById('stopRecordBtn').addEventListener('click', () => this.stopRecording());
+                document.getElementById('muteBtn').addEventListener('click', () => this.toggleMute());
+                document.getElementById('disconnectBtn').addEventListener('click', () => this.disconnect());
+                
+                // Language selector
+                document.querySelectorAll('.lang-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.selectedLanguage = btn.dataset.lang;
+                        document.getElementById('selectedLang').textContent = this.languageNames[this.selectedLanguage];
+                        this.log(`Language selected: ${this.languageNames[this.selectedLanguage]}`);
+                        
+                        // Send language change to server if connected
+                        if (this.isConnected) {
+                            this.sendMessage({
+                                type: 'set_language',
+                                language: this.selectedLanguage
+                            });
+                        }
+                    });
+                });
+                
+                // Update UI with configuration
+                document.getElementById('bridgeUrl').textContent = this.bridgeUrl;
+            }
+            
+            log(message) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logElement = document.getElementById('log');
+                logElement.innerHTML += `[${timestamp}] ${message}\n`;
+                logElement.scrollTop = logElement.scrollHeight;
+                console.log(`[CallCenter] ${message}`);
+            }
+            
+            updateStatus(status, className) {
+                const statusElement = document.getElementById('status');
+                statusElement.textContent = status;
+                statusElement.className = `status ${className}`;
+            }
+            
+            updateButtons() {
+                document.getElementById('connectBtn').disabled = this.isConnected;
+                document.getElementById('joinRoomBtn').disabled = !this.isConnected;
+                document.getElementById('startRecordBtn').disabled = !this.isConnected || this.isRecording;
+                document.getElementById('stopRecordBtn').disabled = !this.isRecording;
+                document.getElementById('muteBtn').disabled = !this.isRecording;
+                document.getElementById('disconnectBtn').disabled = !this.isConnected;
+                
+                document.getElementById('muteBtn').textContent = this.isMuted ? 'Unmute' : 'Mute';
+            }
+            
+            async connect() {
+                try {
+                    this.log('Connecting to WebSocket bridge...');
+                    this.ws = new WebSocket(this.bridgeUrl);
+                    
+                    this.ws.onopen = () => {
+                        this.isConnected = true;
+                        this.log('Connected to WebSocket bridge');
+                        this.updateStatus('Connected to Bridge', 'connected');
+                        this.updateButtons();
+                        
+                        setTimeout(() => {
+                            this.wsReady = true;
+                            this.log('WebSocket ready for messages');
+                            
+                            // Send initial language configuration
+                            this.sendMessage({
+                                type: 'set_language',
+                                language: this.selectedLanguage
+                            });
+                        }, 200);
+                    };
+                    
+                    this.ws.onmessage = (event) => {
+                        this.handleWebSocketMessage(event);
+                    };
+                    
+                    this.ws.onclose = () => {
+                        this.isConnected = false;
+                        this.wsReady = false;
+                        this.log('Disconnected from WebSocket bridge');
+                        this.updateStatus('Disconnected', 'disconnected');
+                        this.updateButtons();
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        this.log(`WebSocket error: ${error}`);
+                    };
+                    
+                } catch (error) {
+                    this.log(`Connection error: ${error.message}`);
+                }
+            }
+            
+            handleWebSocketMessage(event) {
+                if (event.data instanceof ArrayBuffer) {
+                    this.handleIncomingAudio(event.data);
+                } else if (event.data instanceof Blob) {
+                    event.data.arrayBuffer().then(buffer => {
+                        this.handleIncomingAudio(buffer);
+                    });
+                } else if (typeof event.data === 'string') {
+                    try {
+                        const message = JSON.parse(event.data);
+                        this.handleControlMessage(message);
+                    } catch (error) {
+                        this.log(`Error parsing message: ${error.message}`);
+                    }
+                } else {
+                    this.log(`Unknown message type: ${typeof event.data}`);
+                }
+            }
+            
+            handleControlMessage(message) {
+                switch (message.type) {
+                    case 'room_joined':
+                        this.log(`Joined room: ${message.room_name}`);
+                        this.updateStatus(`In Call Room (${this.languageNames[this.selectedLanguage]})`, 'calling');
+                        this.clearTranscriptions();
+                        break;
+                    case 'room_left':
+                        this.log('Left room');
+                        this.updateStatus('Connected to Bridge', 'connected');
+                        break;
+                    case 'participant_joined':
+                        this.log(`Participant joined: ${message.participant_id}`);
+                        break;
+                    case 'error':
+                        this.log(`Error: ${message.message}`);
+                        break;
+                    case 'transcription':
+                        this.handleTranscription(message);
+                        break;
+                    case 'timing':
+                        this.handleTimingData(message);
+                        break;
+                    case 'language_changed':
+                        this.log(`Language changed to: ${message.language}`);
+                        break;
+                    default:
+                        if (message.topic === 'lk.transcription' || message.text || message.transcript) {
+                            this.handleTranscription(message);
+                        } else {
+                            this.log(`Unknown message type: ${message.type}`);
+                        }
+                }
+            }
+            
+            handleTimingData(message) {
+                const container = document.getElementById('timingContainer');
+                if (!container) return;
+                
+                // Show the timing container
+                container.style.display = 'block';
+                
+                // Clear placeholder if exists
+                if (container.querySelector('div[style*="text-align: center"]')) {
+                    container.innerHTML = '';
+                }
+                
+                // Create timing entry
+                const timingDiv = document.createElement('div');
+                timingDiv.style.cssText = 'margin-bottom: 10px; padding: 8px; background: white; border-left: 3px solid #007bff; border-radius: 3px;';
+                
+                if (message.event_type === 'response_complete' && message.metrics) {
+                    // New detailed timing format
+                    const m = message.metrics;
+                    const e2e = parseFloat(m.end_to_end_ms) || 0;
+                    
+                    timingDiv.innerHTML = `
+                        <div style="color: #28a745; font-weight: bold; border-bottom: 1px solid #dee2e6; padding-bottom: 5px; margin-bottom: 5px;">
+                            [RESPONSE #${message.response_number || '?'}] End-to-End: ${e2e.toFixed(1)}ms
+                        </div>
+                        <div style="color: #333; font-size: 12px;">
+                            <div style="margin-bottom: 5px;">
+                                <strong>User Speech:</strong> ${m.user_speech_ms}ms
+                            </div>
+                            <div style="padding-left: 10px;">
+                                <strong>After Speech Ended:</strong><br>
+                                • STT Finalization: <span style="color: #007bff;">${m.stt_finalization_ms}ms (${(m.stt_finalization_ms/e2e*100).toFixed(1)}%)</span><br>
+                                • LLM Processing: <span style="color: #007bff;">${m.llm_processing_ms}ms (${(m.llm_processing_ms/e2e*100).toFixed(1)}%)</span><br>
+                                • TTS Generation: <span style="color: #007bff;">${m.tts_generation_ms}ms (${(m.tts_generation_ms/e2e*100).toFixed(1)}%)</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (message.event_type === 'summary') {
+                    // Legacy format
+                    timingDiv.innerHTML = `
+                        <div style="color: #28a745; font-weight: bold; border-bottom: 1px solid #dee2e6; padding-bottom: 5px; margin-bottom: 5px;">
+                            [TIMING SUMMARY] Response #${message.response_number || '?'}
+                        </div>
+                        <div style="color: #333;">
+                            <strong>Total Time:</strong> ${message.total_time || 'N/A'}ms<br>
+                            ${message.breakdown ? message.breakdown.map(item => 
+                                `• ${item.name}: <span style="color: #007bff;">${item.duration}ms (${item.percentage}%)</span>`
+                            ).join('<br>') : ''}
+                        </div>
+                    `;
+                } else {
+                    // Regular timing event (from websocket bridge)
+                    const eventColor = message.event_name?.includes('stt') ? '#17a2b8' : 
+                                     message.event_name?.includes('llm') ? '#ffc107' : '#6c757d';
+                    
+                    timingDiv.innerHTML = `
+                        <span style="color: ${eventColor}; font-weight: bold;">[TIMING]</span> 
+                        ${message.event_name || 'Unknown'}: 
+                        <span style="color: #28a745;">${message.duration || 'N/A'}ms</span>
+                        ${message.metadata ? ` - ${JSON.stringify(message.metadata)}` : ''}
+                    `;
+                }
+                
+                container.appendChild(timingDiv);
+                
+                // Keep only last 20 timing entries
+                while (container.children.length > 20) {
+                    container.removeChild(container.firstChild);
+                }
+                
+                // Auto-scroll to bottom
+                container.scrollTop = container.scrollHeight;
+            }
+
+            // Append a client-measured timing entry when server timing is absent
+            addClientTiming(eventName, durationMs, metadata = {}) {
+                const container = document.getElementById('timingContainer');
+                if (!container) return;
+
+                container.style.display = 'block';
+                if (container.querySelector('div[style*="text-align: center"]')) {
+                    container.innerHTML = '';
+                }
+
+                const timingDiv = document.createElement('div');
+                timingDiv.style.cssText = 'margin-bottom: 10px; padding: 8px; background: #fff; border-left: 3px solid #6f42c1; border-radius: 3px;';
+                timingDiv.innerHTML = `
+                    <span style="color: #6f42c1; font-weight: bold;">[CLIENT TIMING]</span>
+                    ${eventName}: <span style="color: #28a745;">${Math.max(0, Math.round(durationMs))}ms</span>
+                    ${Object.keys(metadata).length ? ` - ${JSON.stringify(metadata)}` : ''}
+                `;
+                container.appendChild(timingDiv);
+
+                while (container.children.length > 20) container.removeChild(container.firstChild);
+                container.scrollTop = container.scrollHeight;
+            }
+            
+            handleTranscription(message) {
+                const text = message.text || message.transcript || message.message || '';
+                const speaker = message.speaker || 'unknown';
+                const isFinal = message.is_final === true;
+                const language = message.language || this.selectedLanguage;
+                const isUser = (speaker === 'user');
+
+                if (!text || text.trim() === '') return;
+
+                if (isUser) {
+                    const now = performance.now();
+                    if (!this._currentUserTextNode || this._currentUserFinalized) {
+                        this.addTranscription(text, true, language);
+                        this._currentUserFinalized = !!isFinal;
+                        // Start of a new user utterance cycle
+                        this._timingCycleId += 1;
+                        this._sttSegmentStartAt = now;
+                        this._lastUserFinalAt = null;
+                        this._agentAudioStartedAt = null;
+                    } else {
+                        this._currentUserTextNode.textContent = text;
+                        const container = document.getElementById('transcriptionContainer');
+                        container.scrollTop = container.scrollHeight;
+                        if (isFinal) this._currentUserFinalized = true;
+                    }
+                    // Mark when STT finalized (but don't calculate incorrect timing)
+                    if (isFinal) {
+                        this._lastUserFinalAt = now;
+                        // Note: Actual end-to-end timing is calculated server-side
+                    }
+                } else {
+                    this.addTranscription(text, false, language);
+                }
+
+                this.log(`Transcription [${speaker}${isFinal ? ', final' : ', partial'}] [${language}]: ${text.substring(0, 50)}...`);
+            }
+            
+            addTranscription(text, isUser = false, language = null) {
+                const container = document.getElementById('transcriptionContainer');
+                
+                if (container.querySelector('div[style*="text-align: center"]')) {
+                    container.innerHTML = '';
+                }
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `transcription-message ${isUser ? 'transcription-user' : 'transcription-agent'}`;
+                
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'transcription-label';
+                labelDiv.innerHTML = isUser ? 'You:' : 'Agent:';
+                
+                if (language && language !== this.selectedLanguage) {
+                    const langSpan = document.createElement('span');
+                    langSpan.className = 'language-indicator';
+                    langSpan.textContent = language;
+                    labelDiv.appendChild(langSpan);
+                }
+                
+                const textDiv = document.createElement('div');
+                textDiv.className = 'transcription-text';
+                textDiv.textContent = text;
+                
+                messageDiv.appendChild(labelDiv);
+                messageDiv.appendChild(textDiv);
+                container.appendChild(messageDiv);
+                
+                container.scrollTop = container.scrollHeight;
+                
+                while (container.children.length > 50) {
+                    container.removeChild(container.firstChild);
+                }
+
+                if (isUser) {
+                    this._currentUserTextNode = textDiv;
+                    this._currentUserFinalized = false;
+                }
+            }
+            
+            clearTranscriptions() {
+                const container = document.getElementById('transcriptionContainer');
+                container.innerHTML = `<div style="text-align: center; color: #6c757d; padding: 20px;">Waiting for conversation in ${this.languageNames[this.selectedLanguage]}...</div>`;
+                this._currentUserTextNode = null;
+                this._currentUserFinalized = false;
+            }
+            
+            async handleIncomingAudio(audioData) {
+                if (this.audioContext) {
+                    this.playAudioData(audioData);
+                }
+            }
+            
+            async playAudioData(audioData) {
+                try {
+                    if (!this.audioContext || this.audioContext.state === 'closed') {
+                        this.audioContext = new AudioContext({ sampleRate: 48000 });
+                    }
+                    
+                    if (this.audioContext.state === 'suspended') {
+                        await this.audioContext.resume();
+                    }
+                    
+                    if (!audioData || audioData.byteLength < 20) {
+                        return;
+                    }
+                    
+                    setTimeout(async () => {
+                        try {
+                            const pcmData = new Int16Array(audioData);
+                            const samples = pcmData.length;
+                            
+                            if (samples < 10) {
+                                return;
+                            }
+
+                            // First agent audio after a finalized user utterance ⇒ LLM+TTS latency (client-estimated)
+                            const now = performance.now();
+                            if (this._lastUserFinalAt != null && this._agentAudioStartedAt == null) {
+                                this._agentAudioStartedAt = now;
+                                const llmTtsMs = now - this._lastUserFinalAt;
+                                this.addClientTiming('llm_tts', llmTtsMs, { cycle: this._timingCycleId });
+                            }
+                            
+                            const audioBuffer = this.audioContext.createBuffer(1, samples, 48000);
+                            const channelData = audioBuffer.getChannelData(0);
+                            
+                            for (let i = 0; i < samples; i++) {
+                                let sample = pcmData[i] / 32768.0;
+                                if (sample > 0.95) sample = 0.95 + (sample - 0.95) * 0.1;
+                                if (sample < -0.95) sample = -0.95 + (sample + 0.95) * 0.1;
+                                channelData[i] = sample;
+                            }
+                            
+                            const gainNode = this.audioContext.createGain();
+                            gainNode.gain.value = 0.7;
+                            
+                            const filter = this.audioContext.createBiquadFilter();
+                            filter.type = 'lowpass';
+                            filter.frequency.value = 8000;
+                            
+                            const source = this.audioContext.createBufferSource();
+                            source.buffer = audioBuffer;
+                            
+                            source.onerror = (error) => {
+                                console.warn('Audio playback error:', error);
+                            };
+                            
+                            source.connect(filter);
+                            filter.connect(gainNode);
+                            gainNode.connect(this.audioContext.destination);
+                            source.start();
+                            
+                        } catch (error) {
+                            console.warn('Error in async audio processing:', error);
+                        }
+                    }, 0);
+                    
+                } catch (error) {
+                    this.log(`Error playing audio: ${error.message}`);
+                }
+            }
+            
+            async joinRoom() {
+                if (!this.isConnected) return;
+                
+                try {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    
+                    // Include language in room name for proper agent configuration
+                    const roomWithLang = `${this.roomName}-${this.selectedLanguage}`;
+                    
+                    this.sendMessage({
+                        type: 'join_room',
+                        room_name: roomWithLang,
+                        language: this.selectedLanguage
+                    });
+                    
+                    this.log(`Joining call room with language: ${this.languageNames[this.selectedLanguage]}...`);
+                    
+                    this.updateStatus('Joining Room...', 'connecting');
+                } catch (error) {
+                    this.log(`Error joining room: ${error.message}`);
+                }
+            }
+            
+            async startRecording() {
+                try {
+                    this.audioStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            sampleRate: 48000,
+                            channelCount: 1,
+                            echoCancellation: true,
+                            noiseSuppression: true
+                        }
+                    });
+                    
+                    this.audioContext = new AudioContext({ sampleRate: 48000 });
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 256;
+                    
+                    const source = this.audioContext.createMediaStreamSource(this.audioStream);
+                    source.connect(this.analyser);
+                    
+                    this.scriptProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
+                    source.connect(this.scriptProcessor);
+                    this.scriptProcessor.connect(this.audioContext.destination);
+                    
+                    this.scriptProcessor.onaudioprocess = (event) => {
+                        if (this.isConnected && !this.isMuted) {
+                            const inputBuffer = event.inputBuffer;
+                            const inputData = inputBuffer.getChannelData(0);
+                            
+                            const pcmData = this.convertToPCM16(inputData);
+                            
+                            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                                try {
+                                    this.ws.send(pcmData);
+                                } catch (error) {
+                                    console.error('Error sending audio data:', error);
+                                    this.stopRecording();
+                                }
+                            }
+                        }
+                    };
+                    
+                    this.isRecording = true;
+                    
+                    this.log('Started recording audio');
+                    this.updateStatus(`Recording - In Call (${this.languageNames[this.selectedLanguage]})`, 'calling');
+                    this.updateButtons();
+                    
+                } catch (error) {
+                    this.log(`Error starting recording: ${error.message}`);
+                }
+            }
+            
+            convertToPCM16(float32Array) {
+                const pcm16 = new Int16Array(float32Array.length);
+                for (let i = 0; i < float32Array.length; i++) {
+                    const sample = Math.max(-1, Math.min(1, float32Array[i]));
+                    pcm16[i] = sample * 0x7FFF;
+                }
+                return pcm16.buffer;
+            }
+            
+            stopRecording() {
+                if (this.scriptProcessor) {
+                    this.scriptProcessor.disconnect();
+                    this.scriptProcessor = null;
+                }
+                
+                if (this.audioContext && this.audioContext.state !== 'closed') {
+                    this.audioContext.close();
+                    this.audioContext = null;
+                }
+                
+                if (this.audioStream) {
+                    this.audioStream.getTracks().forEach(track => track.stop());
+                    this.audioStream = null;
+                }
+                
+                this.isRecording = false;
+                this.log('Stopped recording audio');
+                this.updateStatus('Connected to Bridge', 'connected');
+                this.updateButtons();
+            }
+            
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                
+                this.sendMessage({
+                    type: 'mute',
+                    muted: this.isMuted
+                });
+                
+                this.log(`Audio ${this.isMuted ? 'muted' : 'unmuted'}`);
+                this.updateButtons();
+            }
+            
+            sendMessage(message) {
+                if (this.ws && this.isConnected && this.wsReady && this.ws.readyState === WebSocket.OPEN) {
+                    try {
+                        const jsonMessage = JSON.stringify(message);
+                        this.log(`Sending message: ${message.type} (${jsonMessage.length} bytes)`);
+                        this.ws.send(jsonMessage);
+                        this.log(`Message sent successfully: ${message.type}`);
+                    } catch (error) {
+                        this.log(`Error sending message: ${error.message}`);
+                    }
+                } else {
+                    this.log(`Cannot send message - WS ready: ${this.wsReady}, connected: ${this.isConnected}, readyState: ${this.ws?.readyState}`);
+                }
+            }
+            
+            disconnect() {
+                this.stopRecording();
+                
+                if (this.ws) {
+                    this.ws.close();
+                    this.ws = null;
+                }
+                
+                this.isConnected = false;
+                this.log('Disconnected from bridge');
+                this.updateStatus('Disconnected', 'disconnected');
+                this.updateButtons();
+            }
+        }
+        
+        // Initialize client when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const client = new MultilingualCallCenterClient();
+            window.callCenterClient = client;
+        });
+    </script>
+</body>
+</html>

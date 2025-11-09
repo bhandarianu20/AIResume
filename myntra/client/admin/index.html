@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Myntra Admin Console</title>
+    
+    <!-- Monaco Editor -->
+    <link rel="stylesheet" data-name="vs/editor/editor.main" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.min.css">
+    
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Split.js for resizable panes -->
+    <script src="https://unpkg.com/split.js/dist/split.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-tertiary: #1a1a1a;
+            --bg-hover: #242424;
+            --bg-active: #2a2a2a;
+            
+            --border-color: #2a2a2a;
+            --border-focus: #404040;
+            
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --text-muted: #606060;
+            
+            --accent-primary: #ff3f6c;
+            --accent-hover: #ff5580;
+            --accent-muted: #ff3f6c20;
+            
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --info: #3b82f6;
+            
+            --radius: 8px;
+            --radius-lg: 12px;
+            
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+            
+            --sidebar-width: 280px;
+            --header-height: 56px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        /* Layout */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        /* Header */
+        .header {
+            height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 100;
+            flex-shrink: 0;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-primary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: white;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        /* Body Container */
+        .body-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            height: calc(100vh - var(--header-height));
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.3s ease;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .sidebar.collapsed {
+            margin-left: calc(-1 * var(--sidebar-width));
+        }
+        
+        .sidebar-toggle {
+            position: absolute;
+            right: -32px;
+            top: 12px;
+            width: 32px;
+            height: 32px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-left: none;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.2s ease;
+        }
+        
+        .sidebar-toggle:hover {
+            background: var(--bg-hover);
+        }
+        
+        .sidebar-section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+        
+        .agent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .agent-item {
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+        
+        .agent-item:hover {
+            background: var(--bg-hover);
+        }
+        
+        .agent-item.active {
+            background: var(--accent-muted);
+            color: var(--accent-primary);
+        }
+        
+        .agent-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 20px;
+            background: var(--accent-primary);
+            border-radius: 0 3px 3px 0;
+        }
+        
+        .agent-name {
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .agent-type {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .agent-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            color: var(--text-muted);
+        }
+        
+        /* Main Content */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 2px;
+            padding: 12px 24px;
+            padding-left: 48px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+        
+        .tab {
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .tab:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .tab.active {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .tab-icon {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            min-height: 0;
+        }
+        
+        .tab-content {
+            width: 100%;
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: flex;
+        }
+        
+        .split-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            width: 100%;
+            position: relative;
+            gap: 0;
+            min-width: 0;
+        }
+        
+        .editor-wrapper {
+            flex: 1;
+            display: flex;
+            min-width: 400px;
+            transition: flex 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .editor-wrapper.expanded {
+            width: calc(100% - 32px);
+            flex: 1 0 calc(100% - 32px);
+        }
+        
+        .editor-pane {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            position: relative;
+            min-width: 0;
+        }
+        
+        .editor-header {
+            padding: 16px 24px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 56px;
+            position: relative;
+            z-index: 15;
+        }
+        
+        .editor-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            flex: 0 1 auto;
+            min-width: 0;
+            max-width: 200px;
+            margin-right: 24px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* Path display removed for cleaner UI */
+        
+        .editor-actions {
+            display: flex !important;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 10;
+            position: relative;
+            min-width: fit-content;
+        }
+        
+        .editor-actions button {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        #editor, #mcp-editor {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            min-width: 0;
+        }
+        
+        .preview-wrapper {
+            width: 50%;
+            display: flex;
+            position: relative;
+            transition: width 0.3s ease;
+            overflow: visible;
+        }
+        
+        .preview-wrapper.collapsed {
+            width: 0;
+            overflow: visible;
+            flex-shrink: 0;
+        }
+        
+        .preview-wrapper.collapsed .preview-pane {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .preview-pane {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            width: 100%;
+            position: relative;
+            transition: opacity 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .preview-toggle {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 48px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-right: none;
+            border-radius: var(--radius) 0 0 var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.2s ease;
+        }
+        
+        .preview-wrapper.collapsed .preview-toggle {
+            left: -32px;
+            border-left: none;
+            border-right: 1px solid var(--border-color);
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+        
+        .preview-toggle:hover {
+            background: var(--bg-hover);
+        }
+        
+        .preview-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        
+        .preview-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .preview-rendered {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .preview-rendered strong {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+        
+        .preview-rendered code {
+            background: var(--bg-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--info);
+            font-size: 12px;
+        }
+        
+        /* Gutter for Split.js */
+        .gutter {
+            background: var(--border-color);
+            cursor: col-resize;
+            position: relative;
+        }
+        
+        .gutter:hover {
+            background: var(--border-focus);
+        }
+        
+        .gutter.gutter-horizontal {
+            cursor: col-resize;
+            width: 8px !important;
+        }
+        
+        .gutter.gutter-horizontal::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 2px;
+            height: 30px;
+            background: var(--text-muted);
+            border-radius: 1px;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+        
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-focus);
+        }
+        
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+        }
+        
+        .btn-ghost:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        
+        .btn-icon {
+            padding: 8px;
+        }
+        
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: var(--bg-primary);
+        }
+        
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        /* Status Messages */
+        .status {
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        
+        .status-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+        
+        .status-info {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--info);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        /* Loading */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Settings Panel */
+        .settings-panel {
+            padding: 24px;
+            overflow-y: auto;
+        }
+        
+        .settings-section {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .settings-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* MCP Container */
+        .mcp-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+        
+        /* Metadata Form */
+        .metadata-form {
+            padding: 24px;
+            overflow-y: auto;
+            height: 100%;
+        }
+        
+        .hints-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .hint-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .hint-input {
+            flex: 1;
+        }
+
+        /* Pulse animation */
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .btn-primary.pulse {
+            animation: pulse 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="logo-icon">M</div>
+                    <span>Myntra Admin Console</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div id="connection-status" class="status status-info" style="display: none;">
+                    <div class="spinner"></div>
+                    <span>Connecting...</span>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="openClient()">
+                    <i data-lucide="external-link" style="width: 16px; height: 16px;"></i>
+                    Open Client
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="reloadCache()">
+                    <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+                    Reload Cache
+                </button>
+            </div>
+        </header>
+        
+        <!-- Body Container -->
+        <div class="body-container">
+            <!-- Sidebar -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-toggle" onclick="toggleSidebar()">
+                    <i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i>
+                </div>
+                
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Authentication</div>
+                    <div class="form-group">
+                        <input type="password" class="form-input" id="adminKey" placeholder="Admin API Key (optional)" />
+                    </div>
+                </div>
+                
+                <div class="sidebar-section" style="flex: 1; overflow-y: auto;">
+                    <div class="sidebar-title">Agents</div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <button class="btn btn-primary btn-sm" style="width: 100%;" onclick="newAgentDialog()">
+                            <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+                            New Agent
+                        </button>
+                    </div>
+                    <div class="agent-list" id="agentList">
+                        <!-- Agents will be loaded here -->
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <button class="btn btn-secondary btn-sm" style="width: 100%;" onclick="loadAgents()">
+                        <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+                        Refresh Agents
+                    </button>
+                </div>
+            </aside>
+            
+            <!-- Main Content -->
+            <main class="main">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" data-tab="prompt">
+                        <i data-lucide="file-text" class="tab-icon"></i>
+                        Prompt Template
+                    </div>
+                    <div class="tab" data-tab="metadata">
+                        <i data-lucide="settings" class="tab-icon"></i>
+                        Agent Metadata
+                    </div>
+                    <div class="tab" data-tab="mcp">
+                        <i data-lucide="server" class="tab-icon"></i>
+                        MCP Config
+                    </div>
+                </div>
+                
+                <!-- Tab Content -->
+                <div class="content">
+                    <!-- Prompt Tab -->
+                    <div class="tab-content active" data-content="prompt">
+                        <div class="split-wrapper" id="splitWrapper">
+                            <div class="editor-wrapper" id="editorWrapper">
+                                <div id="editorPane" class="editor-pane">
+                                    <div class="editor-header">
+                                        <div class="editor-title">
+                                            <span id="currentAgentName">Select an agent</span>
+                                        </div>
+                                        <div class="editor-actions">
+                                            <button class="btn btn-ghost btn-sm" onclick="formatTemplate()" title="Format Template">
+                                                <i data-lucide="code" style="width: 16px; height: 16px;"></i>
+                                                <span>Format</span>
+                                            </button>
+                                            <button class="btn btn-primary" onclick="savePrompt(event)" title="Save Prompt Template">
+                                                <i data-lucide="save" style="width: 16px; height: 16px;"></i>
+                                                <span>Save</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="editor"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="preview-wrapper" id="previewWrapper">
+                                <div class="preview-toggle" onclick="togglePreview()">
+                                    <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+                                </div>
+                                <div id="previewPane" class="preview-pane">
+                                    <div class="preview-header">
+                                        <div class="editor-title">Preview</div>
+                                        <div class="editor-actions">
+                                            <button class="btn btn-ghost btn-sm" onclick="refreshPreview()">
+                                                <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+                                                Refresh
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="preview-content" id="previewContent">
+                                        <div style="color: var(--text-muted); text-align: center; margin-top: 48px;">
+                                            Select an agent and the preview will auto-refresh
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Metadata Tab -->
+                    <div class="tab-content" data-content="metadata">
+                        <div class="metadata-form">
+                            <div class="settings-section">
+                                <div class="settings-title">
+                                    <i data-lucide="tag" style="width: 20px; height: 20px;"></i>
+                                    Routing Configuration
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Display Name</label>
+                                    <input type="text" class="form-input" id="metaName" placeholder="e.g., Order Tracking Specialist" />
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Description</label>
+                                    <input type="text" class="form-input" id="metaDescription" placeholder="e.g., Handles delivery status and shipment inquiries" />
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">UI Type</label>
+                                    <input type="text" class="form-input" id="metaUiType" placeholder="e.g., tracking" />
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Routing Hints</label>
+                                    <div class="hints-list" id="hintsList">
+                                        <!-- Hints will be loaded here -->
+                                    </div>
+                                    <button class="btn btn-secondary btn-sm" style="margin-top: 8px;" onclick="addHint()">
+                                        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+                                        Add Hint
+                                    </button>
+                                </div>
+                                <button class="btn btn-primary" onclick="saveMetadata()">
+                                    <i data-lucide="save" style="width: 16px; height: 16px;"></i>
+                                    Save Metadata
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- MCP Tab -->
+                    <div class="tab-content" data-content="mcp">
+                        <div class="mcp-container">
+                            <div class="editor-header">
+                                <div class="editor-title">MCP Configuration (mcp.yaml)</div>
+                                <div class="editor-actions">
+                                    <button class="btn btn-primary btn-sm" onclick="saveMcp()">
+                                        <i data-lucide="save" style="width: 16px; height: 16px;"></i>
+                                        Save MCP Config
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="mcp-editor"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- Monaco Editor -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+    <script>
+        // Global variables
+        let editor = null;
+        let mcpEditor = null;
+        let currentAgent = null;
+        let agents = [];
+        let splitInstance = null;
+        let editorsReady = false;
+        const API_BASE = location.protocol + '//' + (location.hostname === 'localhost' ? '127.0.0.1' : location.hostname) + ':8799';
+        
+        // Toggle functions
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const toggleBtn = sidebar.querySelector('.sidebar-toggle');
+            sidebar.classList.toggle('collapsed');
+            
+            // Replace the icon completely
+            if (sidebar.classList.contains('collapsed')) {
+                // Sidebar is collapsed, show right arrow to expand
+                toggleBtn.innerHTML = '<i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>';
+            } else {
+                // Sidebar is expanded, show left arrow to collapse
+                toggleBtn.innerHTML = '<i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i>';
+            }
+            
+            // Re-initialize lucide icons
+            lucide.createIcons();
+            
+            // Trigger resize for editors
+            setTimeout(() => {
+                if (editor) editor.layout();
+                if (mcpEditor) mcpEditor.layout();
+            }, 350);
+        }
+        
+        function togglePreview() {
+            const previewWrapper = document.getElementById('previewWrapper');
+            const editorWrapper = document.getElementById('editorWrapper');
+            const toggleBtn = document.querySelector('.preview-toggle');
+            
+            previewWrapper.classList.toggle('collapsed');
+            const isCollapsed = previewWrapper.classList.contains('collapsed');
+            
+            if (isCollapsed) {
+                // Preview is collapsed, show left arrow to expand
+                if (splitInstance) {
+                    splitInstance.destroy();
+                    splitInstance = null;
+                }
+                editorWrapper.classList.add('expanded');
+                toggleBtn.innerHTML = '<i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i>';
+            } else {
+                // Preview is expanded, show right arrow to collapse
+                editorWrapper.classList.remove('expanded');
+                toggleBtn.innerHTML = '<i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>';
+                
+                // Re-create split after animation
+                setTimeout(() => {
+                    createSplit();
+                }, 350);
+            }
+            
+            // Re-initialize lucide icons
+            lucide.createIcons();
+            
+            // Trigger resize for editor
+            setTimeout(() => {
+                if (editor) editor.layout();
+            }, 350);
+        }
+        
+        function createSplit() {
+            // Only create split if preview is not collapsed
+            const previewWrapper = document.getElementById('previewWrapper');
+            const editorWrapper = document.getElementById('editorWrapper');
+            
+            if (!previewWrapper.classList.contains('collapsed') && 
+                editorWrapper && previewWrapper) {
+                
+                // Reset any expanded state before creating split
+                editorWrapper.classList.remove('expanded');
+                
+                splitInstance = Split(['#editorWrapper', '#previewWrapper'], {
+                    sizes: [60, 40],
+                    minSize: [400, 200],
+                    gutterSize: 8,
+                    cursor: 'col-resize',
+                    onDrag: () => {
+                        if (editor) editor.layout();
+                    },
+                    onDragEnd: () => {
+                        if (editor) editor.layout();
+                    }
+                });
+            }
+        }
+        
+        // Initialize Monaco Editor
+        require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
+        require(['vs/editor/editor.main'], function() {
+            // Register Jinja2 language
+            monaco.languages.register({ id: 'jinja2' });
+            monaco.languages.setMonarchTokensProvider('jinja2', {
+                tokenizer: {
+                    root: [
+                        [/{%[-\s]?/, 'delimiter.jinja'],
+                        [/[-\s]?%}/, 'delimiter.jinja'],
+                        [/{{[-\s]?/, 'delimiter.jinja'],
+                        [/[-\s]?}}/, 'delimiter.jinja'],
+                        [/{#/, 'comment.jinja', '@comment'],
+                        [/\b(if|else|elif|endif|for|endfor|in|not|and|or|is|block|endblock|extends|include|macro|endmacro|call|endcall|filter|endfilter|set|endset|raw|endraw)\b/, 'keyword.jinja'],
+                        [/\b(true|false|True|False|none|None)\b/, 'constant.jinja'],
+                        [/"([^"\\]|\\.)*$/, 'string.invalid'],
+                        [/'([^'\\]|\\.)*$/, 'string.invalid'],
+                        [/"/, 'string', '@string_double'],
+                        [/'/, 'string', '@string_single'],
+                        [/\d+/, 'number'],
+                        [/[a-zA-Z_]\w*/, 'identifier'],
+                    ],
+                    comment: [
+                        [/#}/, 'comment.jinja', '@pop'],
+                        [/./, 'comment.jinja'],
+                    ],
+                    string_double: [
+                        [/[^\\"]+/, 'string'],
+                        [/\\./, 'string.escape'],
+                        [/"/, 'string', '@pop']
+                    ],
+                    string_single: [
+                        [/[^\\']+/, 'string'],
+                        [/\\./, 'string.escape'],
+                        [/'/, 'string', '@pop']
+                    ],
+                }
+            });
+            
+            // Define dark theme
+            monaco.editor.defineTheme('myntra-dark', {
+                base: 'vs-dark',
+                inherit: true,
+                rules: [
+                    { token: 'delimiter.jinja', foreground: 'ff3f6c' },
+                    { token: 'keyword.jinja', foreground: '569cd6' },
+                    { token: 'constant.jinja', foreground: 'b5cea8' },
+                    { token: 'comment.jinja', foreground: '608b4e' },
+                    { token: 'string', foreground: 'ce9178' },
+                    { token: 'number', foreground: 'b5cea8' },
+                ],
+                colors: {
+                    'editor.background': '#0a0a0a',
+                    'editor.foreground': '#ffffff',
+                    'editor.lineHighlightBackground': '#1a1a1a',
+                    'editorLineNumber.foreground': '#606060',
+                    'editorCursor.foreground': '#ff3f6c',
+                    'editor.selectionBackground': '#ff3f6c30',
+                    'editor.inactiveSelectionBackground': '#ff3f6c20',
+                }
+            });
+            
+            // Create main editor
+            editor = monaco.editor.create(document.getElementById('editor'), {
+                value: '# Select an agent to edit its prompt template',
+                language: 'jinja2',
+                theme: 'myntra-dark',
+                fontSize: 14,
+                fontFamily: "'JetBrains Mono', 'Monaco', 'Menlo', monospace",
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                renderWhitespace: 'selection',
+                wordWrap: 'on',
+                automaticLayout: true,
+                tabSize: 2,
+                insertSpaces: true,
+                formatOnPaste: true,
+                formatOnType: true,
+                suggestOnTriggerCharacters: true,
+                quickSuggestions: true,
+                lineNumbers: 'on',
+                glyphMargin: false,
+                folding: true,
+                lineDecorationsWidth: 0,
+                lineNumbersMinChars: 3,
+                renderLineHighlight: 'all',
+                scrollbar: {
+                    vertical: 'auto',
+                    horizontal: 'auto',
+                    verticalScrollbarSize: 10,
+                    horizontalScrollbarSize: 10
+                }
+            });
+            
+            // Create MCP editor
+            mcpEditor = monaco.editor.create(document.getElementById('mcp-editor'), {
+                value: '',
+                language: 'yaml',
+                theme: 'myntra-dark',
+                fontSize: 14,
+                fontFamily: "'JetBrains Mono', 'Monaco', 'Menlo', monospace",
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                wordWrap: 'on',
+                tabSize: 2,
+                insertSpaces: true
+            });
+            
+            // Auto-preview on content change
+            let previewTimeout;
+            editor.onDidChangeModelContent(() => {
+                clearTimeout(previewTimeout);
+                previewTimeout = setTimeout(refreshPreview, 1000);
+            });
+            
+            // Mark editors as ready
+            editorsReady = true;
+            
+            // Initialize Split.js for resizable panes after a short delay
+            setTimeout(() => {
+                createSplit();
+            }, 100);
+            
+            // Now load agents and MCP config after editors are ready
+            loadAgents();
+            loadMcp();
+        });
+        
+        // Initialize on DOM ready
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Load admin key from localStorage
+            const savedKey = localStorage.getItem('adminKey') || '';
+            document.getElementById('adminKey').value = savedKey;
+            
+            // Save key on change
+            document.getElementById('adminKey').addEventListener('input', (e) => {
+                localStorage.setItem('adminKey', e.target.value);
+            });
+            
+            // Tab switching
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.dataset.tab;
+                    
+                    // Update active tab
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show corresponding content
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        if (content.dataset.content === tabName) {
+                            content.classList.add('active');
+                        } else {
+                            content.classList.remove('active');
+                        }
+                    });
+                    
+                    // Refresh editor layouts
+                    setTimeout(() => {
+                        if (editor) editor.layout();
+                        if (mcpEditor) mcpEditor.layout();
+                    }, 10);
+                });
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (editor) editor.layout();
+                if (mcpEditor) mcpEditor.layout();
+            });
+            
+            // Check health status
+            checkHealth();
+            setInterval(checkHealth, 30000);
+        });
+        
+        // API helper
+        async function api(path, options = {}) {
+            const headers = options.headers || {};
+            headers['Content-Type'] = 'application/json';
+            
+            const key = localStorage.getItem('adminKey');
+            if (key) headers['X-Admin-Key'] = key;
+            
+            const response = await fetch(API_BASE + path, { ...options, headers });
+            const text = await response.text();
+            
+            let data = null;
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                // Not JSON
+            }
+            
+            if (!response.ok) {
+                throw new Error((data && data.detail) || text || `HTTP ${response.status}`);
+            }
+            
+            return data;
+        }
+        
+        // Load agents
+        async function loadAgents() {
+            try {
+                showStatus('Loading agents...', 'info');
+                const data = await api('/admin/agents');
+                agents = data.agents;
+                
+                const list = document.getElementById('agentList');
+                list.innerHTML = '';
+                
+                agents.forEach((agent, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'agent-item';
+                    if (index === 0) item.classList.add('active');
+                    item.innerHTML = `
+                        <div>
+                            <div class="agent-name">${agent.id}</div>
+                            <div class="agent-type">${agent.ui_type}</div>
+                        </div>
+                        ${agent.has_override ? '<div class="agent-badge">custom</div>' : ''}
+                    `;
+                    item.addEventListener('click', () => selectAgent(agent.id));
+                    list.appendChild(item);
+                });
+                
+                // Only auto-select first agent if editors are ready
+                if (agents.length > 0 && editorsReady && !currentAgent) {
+                    selectAgent(agents[0].id);
+                }
+                
+                showStatus('Agents loaded', 'success');
+            } catch (error) {
+                showStatus(`Failed to load agents: ${error.message}`, 'error');
+            }
+        }
+        
+        // Select agent
+        async function selectAgent(agentId) {
+            // Wait for editors to be ready
+            if (!editorsReady || !editor) {
+                console.log('Editors not ready, deferring agent selection');
+                setTimeout(() => selectAgent(agentId), 100);
+                return;
+            }
+            
+            try {
+                // Update UI
+                document.querySelectorAll('.agent-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.querySelector('.agent-name').textContent === agentId) {
+                        item.classList.add('active');
+                    }
+                });
+                
+                showStatus(`Loading ${agentId}...`, 'info');
+                
+                // Load agent details
+                const agent = await api(`/admin/agents/${agentId}`);
+                currentAgent = agent;
+                
+                // Update header
+                document.getElementById('currentAgentName').textContent = agentId;
+                
+                // Load prompt
+                try {
+                    const prompt = await api(`/admin/agents/${agentId}/prompt`);
+                    if (editor) editor.setValue(prompt.text || '');
+                } catch (e) {
+                    // If prompt file doesn't exist yet, start with an empty template skeleton
+                    const skeleton = `You are ${agent.routing?.name || agentId} helping customers.\n\nSTYLE:\n- Be concise, helpful, and natural.\n\nFLOW:\n- Greet, clarify, use tools if available, summarize next steps.`;
+                    if (editor) editor.setValue(skeleton);
+                }
+                // Path display removed for cleaner UI
+                
+                // Load metadata
+                document.getElementById('metaName').value = agent.routing?.name || '';
+                document.getElementById('metaDescription').value = agent.routing?.description || '';
+                document.getElementById('metaUiType').value = agent.ui_type || '';
+                
+                // Load hints
+                const hintsList = document.getElementById('hintsList');
+                hintsList.innerHTML = '';
+                (agent.routing?.hints || []).forEach(hint => {
+                    addHint(hint);
+                });
+                
+                // Auto preview
+                refreshPreview();
+                
+                showStatus('', '');
+            } catch (error) {
+                showStatus(`Failed to load agent: ${error.message}`, 'error');
+            }
+        }
+
+        // New agent creation (simple prompts)
+        async function newAgentDialog() {
+            try {
+                const id = prompt('New agent id (snake_case):');
+                if (!id) return;
+                if (!/^[a-z][a-z0-9_]*$/.test(id)) {
+                    showStatus('Invalid id. Use snake_case, start with letter.', 'error');
+                    return;
+                }
+                const ui = prompt('UI label (default: same as id):', id) || id;
+                const name = prompt('Display name (shown in UI):', id.replace(/_/g, ' ').replace(/\b\w/g, s=>s.toUpperCase())) || '';
+                const description = prompt('Short description (optional):', '') || '';
+                const payload = {
+                    id,
+                    class: 'agents.generic.agent.GenericMCPAgent',
+                    ui_type: ui,
+                    routing: {}
+                };
+                if (name) payload.routing.name = name;
+                if (description) payload.routing.description = description;
+
+                showStatus('Creating agent...', 'info');
+                await api('/admin/agents', { method: 'POST', body: JSON.stringify(payload) });
+                await loadAgents();
+                // auto-select new agent
+                currentAgent = null;
+                await selectAgent(id);
+                showStatus('Agent created. Now write the prompt and save.', 'success');
+            } catch (error) {
+                showStatus(`Failed to create agent: ${error.message}`, 'error');
+            }
+        }
+        
+        // Preview template
+        async function refreshPreview() {
+            if (!currentAgent || !editor) return;
+            
+            try {
+                const text = editor.getValue();
+                const response = await api(`/admin/agents/${currentAgent.id}/prompt/preview`, {
+                    method: 'POST',
+                    body: JSON.stringify({ template_text: text })
+                });
+                
+                const preview = document.getElementById('previewContent');
+                const rendered = response.rendered || '(no output)';
+                
+                // Display the rendered template with proper formatting
+                preview.innerHTML = `<div class="preview-rendered">${formatRenderedText(rendered)}</div>`;
+                
+            } catch (error) {
+                const preview = document.getElementById('previewContent');
+                preview.innerHTML = `
+                    <div class="status status-error">
+                        <i data-lucide="alert-circle" style="width: 16px; height: 16px;"></i>
+                        <span>Template Error: ${escapeHtml(error.message)}</span>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+        
+        // Format the rendered preview text
+        function formatRenderedText(text) {
+            // Escape HTML first
+            let html = escapeHtml(text);
+            
+            // Highlight section headers
+            html = html.replace(/^([A-Z][A-Z\s]+):$/gm, '<strong>$1:</strong>');
+            html = html.replace(/\b(LANGUAGE AND BREVITY|FIRST ACTION|EMOTION AND PACE|CONVERSATION STYLE|GREETING|AVAILABLE SPECIALISTS|ROUTING INSTRUCTIONS|AVAILABLE TOOLS|ORDER MATCHING|ID SELECTION SAFETY|DATE CLARITY|WHEN TO TRANSFER|WHEN CUSTOMER DESCRIBES AN ISSUE):/g, '<strong>$1:</strong>');
+            
+            // Highlight inline code/tool names
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+            
+            // Highlight bullet points
+            html = html.replace(/^(\s*)-\s+(.+)$/gm, '$1• $2');
+            
+            // Highlight numbers at start of lines
+            html = html.replace(/^(\d+)\.\s+/gm, '<strong>$1.</strong> ');
+            
+            return html;
+        }
+        
+        // Save prompt
+        async function savePrompt(e) {
+            if (!currentAgent || !editor) return;
+            
+            try {
+                showStatus('Saving...', 'info');
+                const text = editor.getValue();
+                const response = await api(`/admin/agents/${currentAgent.id}/prompt`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ template_text: text })
+                });
+                
+                showStatus(`Saved successfully! Backup: ${response.prompt_backup || 'none'}`, 'success');
+                
+                // Pulse animation on the clicked button
+                const btn = e && (e.currentTarget || e.target);
+                if (btn && btn.classList) {
+                    btn.classList.add('pulse');
+                    setTimeout(() => btn.classList.remove('pulse'), 500);
+                }
+            } catch (error) {
+                showStatus(`Save failed: ${error.message}`, 'error');
+            }
+        }
+        
+        // Save metadata
+        async function saveMetadata() {
+            if (!currentAgent) return;
+            
+            try {
+                showStatus('Saving metadata...', 'info');
+                
+                const hints = [];
+                document.querySelectorAll('.hint-input').forEach(input => {
+                    if (input.value.trim()) {
+                        hints.push(input.value.trim());
+                    }
+                });
+                
+                const payload = {
+                    ui_type: document.getElementById('metaUiType').value,
+                    routing: {
+                        name: document.getElementById('metaName').value,
+                        description: document.getElementById('metaDescription').value,
+                        hints: hints
+                    }
+                };
+                
+                await api(`/admin/agents/${currentAgent.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                
+                showStatus('Metadata saved successfully!', 'success');
+                
+                // Reload agents to show updates
+                await loadAgents();
+            } catch (error) {
+                showStatus(`Failed to save metadata: ${error.message}`, 'error');
+            }
+        }
+        
+        // MCP functions
+        async function loadMcp() {
+            try {
+                const response = await api('/admin/mcp');
+                if (mcpEditor) {
+                    mcpEditor.setValue(response.text || '');
+                }
+            } catch (error) {
+                showStatus(`Failed to load MCP config: ${error.message}`, 'error');
+            }
+        }
+        
+        async function saveMcp() {
+            if (!mcpEditor) return;
+            
+            try {
+                showStatus('Saving MCP config...', 'info');
+                const text = mcpEditor.getValue();
+                const response = await api('/admin/mcp', {
+                    method: 'PUT',
+                    body: JSON.stringify({ yaml_text: text })
+                });
+                
+                showStatus(`MCP config saved! Backup: ${response.backup || 'none'}`, 'success');
+            } catch (error) {
+                showStatus(`Failed to save MCP config: ${error.message}`, 'error');
+            }
+        }
+        
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('connection-status');
+            if (!message) {
+                statusEl.style.display = 'none';
+                return;
+            }
+            
+            statusEl.style.display = 'flex';
+            statusEl.className = `status status-${type}`;
+            
+            const iconMap = {
+                'success': 'check-circle',
+                'error': 'alert-circle',
+                'warning': 'alert-triangle',
+                'info': 'info'
+            };
+            
+            statusEl.innerHTML = `
+                ${type === 'info' ? '<div class="spinner"></div>' : `<i data-lucide="${iconMap[type]}" style="width: 16px; height: 16px;"></i>`}
+                <span>${message}</span>
+            `;
+            lucide.createIcons();
+            
+            // Auto-hide success messages
+            if (type === 'success') {
+                setTimeout(() => {
+                    if (statusEl.innerHTML.includes(message)) {
+                        statusEl.style.display = 'none';
+                    }
+                }, 3000);
+            }
+        }
+        
+        async function checkHealth() {
+            try {
+                await api('/health');
+            } catch {
+                showStatus('Admin API offline', 'error');
+            }
+        }
+        
+        async function reloadCache() {
+            try {
+                showStatus('Reloading cache...', 'info');
+                await api('/admin/reload', { method: 'POST' });
+                showStatus('Cache reloaded successfully!', 'success');
+            } catch (error) {
+                showStatus(`Failed to reload cache: ${error.message}`, 'error');
+            }
+        }
+        
+        function openClient() {
+            // Open the WebRTC client directly
+            window.open('/index_webrtc.html', '_blank');
+        }
+        
+        function formatTemplate() {
+            if (editor) {
+                editor.trigger('editor', 'editor.action.formatDocument');
+            }
+        }
+        
+        function addHint(value = '') {
+            const hintsList = document.getElementById('hintsList');
+            const hintItem = document.createElement('div');
+            hintItem.className = 'hint-item';
+            hintItem.innerHTML = `
+                <input type="text" class="form-input hint-input" value="${escapeHtml(value)}" placeholder="e.g., delivery; tracking; where is my order" />
+                <button class="btn btn-ghost btn-icon btn-sm" onclick="this.parentElement.remove()">
+                    <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+                </button>
+            `;
+            hintsList.appendChild(hintItem);
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

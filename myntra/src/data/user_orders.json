@@ -1,0 +1,180 @@
+{
+  "customer": {
+    "name": "Priya Sharma",
+    "customer_id": "CUST789456",
+    "phone": "+91-9876543210",
+    "email": "priya.sharma@email.com",
+    "member_since": "2021",
+    "tier": "Myntra Insider Gold"
+  },
+  "orders": [
+    {
+      "order_id": "MYN2025080801",
+      "order_date": "2025-08-08",
+      "status": "Delivered",
+      "delivery_date": "2025-08-10",
+      "total_amount": 5998,
+      "items": [
+        {
+          "product": "Women's Kurta Set - Blue Embroidered",
+          "brand": "Biba",
+          "size": "M",
+          "color": "Navy Blue",
+          "price": 2499,
+          "quantity": 1,
+          "sku": "BIBA-KRT-4567"
+        },
+        {
+          "product": "Women's Palazzo - Cotton",
+          "brand": "Biba",
+          "size": "M",
+          "color": "White",
+          "price": 1499,
+          "quantity": 1,
+          "sku": "BIBA-PLZ-8901"
+        },
+        {
+          "product": "Women's Dupatta - Chiffon",
+          "brand": "Biba",
+          "size": "Free Size",
+          "color": "Navy Blue",
+          "price": 799,
+          "quantity": 2,
+          "sku": "BIBA-DUP-2345"
+        }
+      ]
+    },
+    {
+      "order_id": "MYN2025080502",
+      "order_date": "2025-08-05",
+      "status": "In Transit",
+      "expected_delivery": "2025-08-25",
+      "tracking_number": "DHL987654321",
+      "logistics_partner": "BlueDart",
+      "current_location": "Bengaluru DC",
+      "total_amount": 3598,
+      "items": [
+        {
+          "product": "Men's Casual Shirt - Cotton Checkered",
+          "brand": "Allen Solly",
+          "size": "L",
+          "color": "White and Blue",
+          "price": 1799,
+          "quantity": 1,
+          "sku": "AS-SHRT-8901"
+        },
+        {
+          "product": "Men's Formal Trousers",
+          "brand": "Allen Solly",
+          "size": "34",
+          "color": "Black",
+          "price": 1799,
+          "quantity": 1,
+          "sku": "AS-TRS-5678"
+        }
+      ]
+    },
+    {
+      "order_id": "MYN2025080103",
+      "order_date": "2025-08-01",
+      "status": "Delivered",
+      "delivery_date": "2025-08-03",
+      "total_amount": 6999,
+      "items": [
+        {
+          "product": "Nike Running Shoes - Air Zoom",
+          "brand": "Nike",
+          "size": "UK 8",
+          "color": "Black/White",
+          "price": 6999,
+          "quantity": 1,
+          "sku": "NIKE-RUN-3421"
+        }
+      ]
+    },
+    {
+      "order_id": "MYN2025072504",
+      "order_date": "2025-07-25",
+      "status": "Packed",
+      "expected_ship_date": "2025-08-24",
+      "total_amount": 7896,
+      "items": [
+        {
+          "product": "Kids Winter Jacket - Padded",
+          "brand": "H and M",
+          "size": "8-9Y",
+          "color": "Red",
+          "price": 2299,
+          "quantity": 1,
+          "sku": "HM-JKT-6754",
+          "note": "Gift wrap requested"
+        },
+        {
+          "product": "Kids T-Shirt Pack (3)",
+          "brand": "H and M",
+          "size": "8-9Y",
+          "color": "Multi",
+          "price": 1299,
+          "quantity": 1,
+          "sku": "HM-TSH-3PKT"
+        },
+        {
+          "product": "Kids Jeans - Slim Fit",
+          "brand": "H and M",
+          "size": "8-9Y",
+          "color": "Blue",
+          "price": 1499,
+          "quantity": 2,
+          "sku": "HM-JNS-4521"
+        },
+        {
+          "product": "Kids Sneakers",
+          "brand": "Puma",
+          "size": "3",
+          "color": "White",
+          "price": 1299,
+          "quantity": 1,
+          "sku": "PUMA-KDS-7890"
+        }
+      ]
+    },
+    {
+      "order_id": "MYN2025072005",
+      "order_date": "2025-07-20",
+      "status": "Return Initiated",
+      "return_reason": "Size issue - too small",
+      "pickup_date": "2025-08-24",
+      "total_amount": 8496,
+      "refund_status": "Pickup scheduled",
+      "items": [
+        {
+          "product": "Women's Denim Jeans - Skinny Fit",
+          "brand": "Levi's",
+          "size": "28",
+          "color": "Dark Blue",
+          "price": 3499,
+          "quantity": 1,
+          "sku": "LEVI-JNS-9012"
+        },
+        {
+          "product": "Women's Top - Crop Style",
+          "brand": "Zara",
+          "size": "S",
+          "color": "Black",
+          "price": 1999,
+          "quantity": 1,
+          "sku": "ZARA-TOP-3456"
+        },
+        {
+          "product": "Women's Jacket - Denim",
+          "brand": "Levi's",
+          "size": "S",
+          "color": "Light Blue",
+          "price": 2999,
+          "quantity": 1,
+          "sku": "LEVI-JKT-7823"
+        }
+      ]
+    }
+  ]
+}

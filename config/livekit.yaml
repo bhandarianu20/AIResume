@@ -1,0 +1,44 @@
+# Production LiveKit Configuration
+# DO NOT run with --dev flag in production
+
+# Server Configuration
+port: 7880
+bind_addresses:
+  - "0.0.0.0"  # Listen on all interfaces
+log_level: info  # Options: debug, info, warn, error
+
+# RTC (WebRTC) Configuration
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true  # Use external IP detection for production
+  # For local testing on Windows, external IP detection may show warnings but will work
+
+# Security Configuration
+# IMPORTANT: These keys MUST match LIVEKIT_API_KEY and LIVEKIT_API_SECRET in your .env file
+# Default test keys (CHANGE IN PRODUCTION):
+keys:
+  Z2rEN+pH2KydBwFXPHixhkKYfm2YV07z9kKe1A6oQ6A=: 5zoEl+wuHDGakxey5bv4aJxFzHogYmVs69LYmclY+is=
+# To generate new keys: openssl rand -base64 32 (run twice for key and secret)
+
+# Room Management
+room:
+  empty_timeout: 300        # Close empty rooms after 5 minutes
+  max_participants: 10      # Adjust based on your needs
+  auto_create: true         # Allow automatic room creation
+  enable_remote_unmute: true
+  
+  # Supported codecs for audio quality
+  enabled_codecs:
+    - mime: audio/opus
+
+# Audio Processing Settings
+audio:
+  active_level: 30          # Audio activity detection threshold
+  min_percentile: 40        # Noise gate threshold
+  update_interval: 500      # Update interval in ms
+
+# Optional: Redis Configuration (for scaling)
+# redis:
+#   address: "redis://localhost:6379"

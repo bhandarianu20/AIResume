@@ -1,0 +1,6 @@
+numpy==1.24.0
+scipy==1.11.0
+
+# Optional but recommended for production
+twilio>=8.0.0  # For Twilio helper libraries if needed
+ngrok>=0.0.1  # For exposing local server during testing

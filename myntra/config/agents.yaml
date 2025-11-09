@@ -1,0 +1,114 @@
+agents:
+- id: routing
+  class: agents.routing.agent.RoutingAgent
+  ui_type: routing
+  tools:
+  - prefetch_orders
+  - current_agent
+  - extract_orders (agents.routing.tools:extract_order_information)
+  - route_to_agent
+- id: order_tracking
+  class: agents.order_tracking.agent.OrderTrackingAgent
+  ui_type: tracking
+  tools:
+  - current_agent
+  - check_status (agents.order_tracking.tools:check_order_status)
+  - check_epd (agents.order_tracking.tools:get_epd_status)
+  - check_esd (agents.order_tracking.tools:get_esd_status)
+  - check_cpd (agents.order_tracking.tools:get_cpd_status)
+  - check_apd (agents.order_tracking.tools:get_apd_status)
+  - check_attempts (agents.order_tracking.tools:check_delivery_attempts)
+  routing:
+    name: Order Tracking Specialist
+    description: Delivery status and shipment timelines (EPD/ESD/APD), attempts
+    hints:
+    - delivery; tracking; where is my order
+    - shipped; dispatch; in transit
+    - कब आएगा; डिलीवरी; ट्रैक
+- id: price_tag
+  class: agents.price_tag.agent.PriceTagAgent
+  ui_type: priceTag
+  tools:
+  - current_agent
+  - check_task (agents.price_tag.tools:check_price_task_status)
+  - check_task_time (agents.price_tag.tools:get_price_task_time)
+  - check_resolution (agents.price_tag.tools:check_price_imvt)
+  - check_returnable (agents.price_tag.tools:check_product_returnability)
+  - create_new_task (agents.price_tag.tools:create_price_task)
+  - update_task (agents.price_tag.tools:update_price_task)
+  - guide_return (agents.price_tag.tools:guide_price_return)
+  routing:
+    name: Price Tag Specialist
+    description: Missing/damaged price tag and labeling issues
+    hints:
+    - price tag; label missing; MRP tag
+    - टैग गायब; प्राइस टैग
+- id: seal_tag
+  class: agents.seal_tag.agent.TagLoopAgent
+  ui_type: sealTag
+  tools:
+  - current_agent
+  - verify_product_authenticity (agents.seal_tag.tools:verify_authenticity)
+  - check_task (agents.seal_tag.tools:check_seal_task_status)
+  - check_task_time (agents.seal_tag.tools:get_seal_task_time)
+  - check_resolution (agents.seal_tag.tools:check_seal_imvt)
+  - check_integrity (agents.seal_tag.tools:check_product_integrity)
+  - create_new_task (agents.seal_tag.tools:create_seal_task)
+  - guide_return (agents.seal_tag.tools:guide_seal_return)
+  - escalate_concern (agents.seal_tag.tools:escalate_authenticity_concern)
+  routing:
+    name: Seal Tag Specialist
+    description: Authenticity and seal concerns
+    hints:
+    - seal tag; authenticity; counterfeit
+    - सील टैग; असली; नकली
+- id: escalation
+  class: agents.human.agent.HumanAgent
+  ui_type: human
+  tools:
+  - current_agent
+  - approve_full_refund (agents.human.tools:approve_refund)
+  - approve_partial_refund (agents.human.tools:approve_refund)
+  - approve_expedited_replacement (agents.human.tools:approve_replacement)
+  - approve_upgraded_replacement (agents.human.tools:approve_replacement)
+  - provide_voucher (agents.human.tools:provide_compensation)
+  - provide_discount (agents.human.tools:provide_compensation)
+  - provide_credit (agents.human.tools:provide_compensation)
+  - escalate_to_executive (agents.human.tools:escalate_to_management)
+  - create_custom_resolution (agents.human.tools:create_special_resolution)
+  - issue_apology (agents.human.tools:issue_formal_apology)
+  routing:
+    name: Senior Specialist (Escalation)
+    description: Strong dissatisfaction or explicit manager/legal request
+    hints:
+    - manager; supervisor; legal; complaint
+    - शिकायत; मैनेजर
+- id: gold_knowledge
+  class: agents.generic.agent.GenericMCPAgent
+  ui_type: gold_knowledge
+  routing:
+    name: Gold Knowledge
+- id: store_locator
+  class: agents.generic.agent.GenericMCPAgent
+  ui_type: store_locator
+  routing:
+    name: Store Locator
+routing_map:
+  routing: routing
+  tracking: order_tracking
+  priceTag: price_tag
+  sealTag: seal_tag
+  human: escalation
+runtime:
+  primary_language: hi-IN
+  tts_voice: hi-IN-SwaraNeural
+  voice_style: empathetic
+  speech_rate: '1.0'
+  pitch: 0%
+  allow_interruptions: true
+  min_interruption_duration: 1.0
+  min_interruption_words: 2
+  turn_detection: vad
+  specialist_cooldown_sec: 45
+  session_idle_timeout_sec: 900
+  cleanup_interval_sec: 60
